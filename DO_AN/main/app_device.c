@@ -18,7 +18,7 @@ static esp_err_t relay_set_state(gpio_num_t gpio, bool on)
     return gpio_set_level(gpio, level);
 }
 
-/* Khoi tao GPIO */
+/* khởi tạo GPIO */
 esp_err_t app_device_init(void)
 {
     gpio_config_t io_conf = {
@@ -36,7 +36,7 @@ esp_err_t app_device_init(void)
         return ret;
     }
 
-    /* đặt các chân gpio trở về trạng thái 0( trạng thái tắt) */
+    /* đặt các chân gpio trở về trạng thái 0 tại thời điểm ban đầu( trạng thái tắt) */
     ret = gpio_set_level(FAN_RELAY_GPIO, RELAY_INACTIVE_LEVEL);
     if (ret != ESP_OK) {
         return ret;
@@ -52,22 +52,22 @@ esp_err_t app_device_init(void)
         return ret;
     }
 
-    return ESP_OK;
+    return ret;
 }
 
-/* Bat/tat quat FAN */
+/* bật quạt fan */
 esp_err_t fan_set_state(bool on)
 {
     return relay_set_state(FAN_RELAY_GPIO, on);
 }
 
-/* Bat/tat thiet bi lam mat TEC */
+/* bật thiết bị làm mát TEC */
 esp_err_t tec_set_state(bool on)
 {
     return relay_set_state(TEC_RELAY_GPIO, on);
 }
 
-/* Bat/tat thiet bi tao ion am ION */
+/* bật thiết bị tạo ion âm ION */
 esp_err_t ion_set_state(bool on)
 {
     return relay_set_state(ION_RELAY_GPIO, on);
