@@ -1,9 +1,7 @@
-
 #include "lcd_i2c.h"
-
 #include <string.h>
 #include "esp_rom_sys.h"
-
+#include "driver/gpio.h"
 #define LCD_RS          0x01
 #define LCD_RW          0x02
 #define LCD_EN          0x04
@@ -14,8 +12,56 @@
 #define LCD_CMD_ENTRY   0x06
 #define LCD_CMD_DISPLAY 0x0C
 #define LCD_CMD_FUNCTION 0x28
-/*thực chất kiểu dữ liệu esp_err_t là một kiểu dữ liệu int, nhưng tại vì muốn cho mn thấy đây là kiểu dữ liệu dùng để
-lưu mã lỗi nên mới đổi tên như vậy*/
+
+static i2c_master_bus_handle_t bus_handle = NULL;
+/* Cấu hình và khởi tạo bus I2C */
+esp_err_t lcd_i2c_bus_init(i2c_master_bus_handle_t *bus_handle)
+{
+    //  Cấu hình bus I2C
+    i2c_master_bus_config_t bus_config = {
+        .i2c_port = I2C_NUM_0,
+        .sda_io_num = GPIO_NUM_21,
+        .scl_io_num = GPIO_NUM_22,
+        .clk_source = I2C_CLK_SRC_DEFAULT,
+        .glitch_ignore_cnt = 7,
+    };
+    //  Khởi tạo bus I2C
+    return i2c_new_master_bus(&bus_config, bus_handle);
+}
+
+esp_err_t lcd_i2c_init(lcd_i2c_t *lcd, i2c_master_bus_handle_t bus, uint8_t address)
+{
+    i2c_device_config_t dev_config = {
+        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
+        .device_address = address,
+        .scl_speed_hz = 100000,
+    };
+    esp_err_t ret = i2c_master_bus_add_device(bus,&dev_config, &lcd->dev );
+    if (ret != ESP_OK) return ret;
+    lcd->backlight = LCD_BACKLIGHT;
+    esp_rom_delay_us(50000);
+
+    /* Khởi tạo chế độ 4-bit */
+    lcd_write_nibble(lcd, 0x30, 0);
+    esp_rom_delay_us(5000);
+
+    lcd_write_nibble(lcd, 0x30, 0);
+    esp_rom_delay_us(150);
+
+    lcd_write_nibble(lcd, 0x30, 0);
+    esp_rom_delay_us(150);
+
+    lcd_write_nibble(lcd, 0x20, 0);
+    esp_rom_delay_us(150);
+
+    lcd_send_command(lcd, LCD_CMD_FUNCTION);
+    lcd_send_command(lcd, LCD_CMD_DISPLAY);
+    lcd_send_command(lcd, LCD_CMD_CLEAR);
+    lcd_send_command(lcd, LCD_CMD_ENTRY);
+
+    return ESP_OK;
+}
+
 static esp_err_t pcf8574_write(lcd_i2c_t *lcd, uint8_t data)/*hàm ghi dữ liệu có nhiệm vụ thực hiện truyền dữ liệu
 từ esp32 sang pcf bằng giao thức i2c với tham số đầu vào là data và thông số của lcd cần gửi */
 {
@@ -38,8 +84,7 @@ static esp_err_t lcd_expander_write(lcd_i2c_t *lcd,
 }
 
 /* SCL giúp ESP32 truyền dữ liệu tới PCF8574. Enable giúp PCF8574 báo cho LCD biết thời điểm nhận dữ liệu*/
-static esp_err_t lcd_pulse_enable(lcd_i2c_t *lcd,
-                                  uint8_t data)
+static esp_err_t lcd_pulse_enable(lcd_i2c_t *lcd,uint8_t data)
 {
     esp_err_t ret;
 
@@ -103,50 +148,6 @@ static esp_err_t lcd_send_data(lcd_i2c_t *lcd,
                                uint8_t data)
 {
     return lcd_write_byte(lcd, data, LCD_RS);
-}
-
-/* Khởi tạo LCD */
-esp_err_t lcd_i2c_init(lcd_i2c_t *lcd,
-                       i2c_master_bus_handle_t bus,
-                       uint8_t address)
-{
-    i2c_device_config_t dev_config = {
-        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
-        .device_address = address,
-        .scl_speed_hz = 100000,
-    };
-
-    esp_err_t ret = i2c_master_bus_add_device(
-        bus,
-        &dev_config,
-        &lcd->dev
-    );
-
-    if (ret != ESP_OK) return ret;
-
-    lcd->backlight = LCD_BACKLIGHT;
-
-    esp_rom_delay_us(50000);
-
-    /* Khởi tạo chế độ 4-bit */
-    lcd_write_nibble(lcd, 0x30, 0);
-    esp_rom_delay_us(5000);
-
-    lcd_write_nibble(lcd, 0x30, 0);
-    esp_rom_delay_us(150);
-
-    lcd_write_nibble(lcd, 0x30, 0);
-    esp_rom_delay_us(150);
-
-    lcd_write_nibble(lcd, 0x20, 0);
-    esp_rom_delay_us(150);
-
-    lcd_send_command(lcd, LCD_CMD_FUNCTION);
-    lcd_send_command(lcd, LCD_CMD_DISPLAY);
-    lcd_send_command(lcd, LCD_CMD_CLEAR);
-    lcd_send_command(lcd, LCD_CMD_ENTRY);
-
-    return ESP_OK;
 }
 
 /* Xóa LCD */
