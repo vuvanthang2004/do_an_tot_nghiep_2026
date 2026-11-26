@@ -15,7 +15,7 @@
 
 static i2c_master_bus_handle_t bus_handle = NULL;
 /* Cấu hình và khởi tạo bus I2C */
-esp_err_t lcd_i2c_bus_init(i2c_master_bus_handle_t *bus_handle)
+esp_err_t lcd_i2c_bus_init(void)
 {
     //  Cấu hình bus I2C
     i2c_master_bus_config_t bus_config = {
@@ -26,7 +26,7 @@ esp_err_t lcd_i2c_bus_init(i2c_master_bus_handle_t *bus_handle)
         .glitch_ignore_cnt = 7,
     };
     //  Khởi tạo bus I2C
-    return i2c_new_master_bus(&bus_config, bus_handle);
+    return i2c_new_master_bus(&bus_config, &bus_handle);
 }
 
 esp_err_t lcd_i2c_init(lcd_i2c_t *lcd, i2c_master_bus_handle_t bus, uint8_t address)
@@ -38,9 +38,9 @@ esp_err_t lcd_i2c_init(lcd_i2c_t *lcd, i2c_master_bus_handle_t bus, uint8_t addr
     };
     esp_err_t ret = i2c_master_bus_add_device(bus,&dev_config, &lcd->dev );
     if (ret != ESP_OK) return ret;
-    lcd->backlight = LCD_BACKLIGHT;
-    esp_rom_delay_us(50000);
+    lcd->backlight = 0;
 
+    esp_rom_delay_us(50000);
     /* Khởi tạo chế độ 4-bit */
     lcd_write_nibble(lcd, 0x30, 0);
     esp_rom_delay_us(5000);
@@ -62,15 +62,9 @@ esp_err_t lcd_i2c_init(lcd_i2c_t *lcd, i2c_master_bus_handle_t bus, uint8_t addr
     return ESP_OK;
 }
 
-static esp_err_t pcf8574_write(lcd_i2c_t *lcd, uint8_t data)/*hàm ghi dữ liệu có nhiệm vụ thực hiện truyền dữ liệu
-từ esp32 sang pcf bằng giao thức i2c với tham số đầu vào là data và thông số của lcd cần gửi */
+static esp_err_t pcf8574_write(lcd_i2c_t *lcd, uint8_t data)
 {
-    return i2c_master_transmit(
-        lcd->dev,
-        &data,
-        1,
-        100
-    );
+    return i2c_master_transmit(lcd->dev, &data, 1, 100);
 }
 
 /* Gửi một byte dữ liệu xuống PCF8574 */
@@ -102,12 +96,9 @@ static esp_err_t lcd_pulse_enable(lcd_i2c_t *lcd,uint8_t data)
 }
 
 /* Gửi 4 bit dữ liệu */
-static esp_err_t lcd_write_nibble(lcd_i2c_t *lcd,
-                                  uint8_t nibble,
-                                  uint8_t mode)
+static esp_err_t lcd_write_nibble(lcd_i2c_t *lcd, uint8_t nibble, uint8_t mode)
 {
     uint8_t data = (nibble & 0xF0) | mode;
-
     esp_err_t ret = lcd_expander_write(lcd, data);
     if (ret != ESP_OK) return ret;
 
