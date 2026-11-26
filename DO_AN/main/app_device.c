@@ -1,5 +1,4 @@
 #include "app_device.h"
-
 #include "driver/gpio.h"
 
 /* GPIO dieu khien transistor va relay */
@@ -7,18 +6,11 @@
 #define TEC_RELAY_GPIO    GPIO_NUM_18
 #define ION_RELAY_GPIO    GPIO_NUM_19
 
-/*
- * Mac dinh:
- * HIGH = relay ON
- * LOW  = relay OFF
- *
- * Chi dung cau hinh nay neu mach transistor cua ban
- * duoc thiet ke de GPIO HIGH kich relay.
- */
+
 #define RELAY_ACTIVE_LEVEL    1
 #define RELAY_INACTIVE_LEVEL  0
 
-/* Ham dieu khien GPIO dung chung */
+/* hàm điều khiển các chân gpio lên mức cao */
 static esp_err_t relay_set_state(gpio_num_t gpio, bool on)
 {
     int level = on ? RELAY_ACTIVE_LEVEL : RELAY_INACTIVE_LEVEL;
@@ -31,10 +23,7 @@ esp_err_t app_device_init(void)
 {
     gpio_config_t io_conf = {
         .pin_bit_mask =
-            (1ULL << FAN_RELAY_GPIO) |
-            (1ULL << TEC_RELAY_GPIO) |
-            (1ULL << ION_RELAY_GPIO),
-
+            (1ULL << FAN_RELAY_GPIO) |(1ULL << TEC_RELAY_GPIO) | (1ULL << ION_RELAY_GPIO),
         .mode = GPIO_MODE_OUTPUT,
         .pull_up_en = GPIO_PULLUP_DISABLE,
         .pull_down_en = GPIO_PULLDOWN_DISABLE,
@@ -47,7 +36,7 @@ esp_err_t app_device_init(void)
         return ret;
     }
 
-    /* Dat cac relay ve trang thai OFF ban dau */
+    /* đặt các chân gpio trở về trạng thái 0( trạng thái tắt) */
     ret = gpio_set_level(FAN_RELAY_GPIO, RELAY_INACTIVE_LEVEL);
     if (ret != ESP_OK) {
         return ret;
