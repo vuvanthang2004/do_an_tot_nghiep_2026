@@ -13,7 +13,7 @@ typedef struct {
 } lcd_i2c_t;
 
 /* Khoi tao bus I2C */
-esp_err_t lcd_i2c_bus_init(void);
+esp_err_t lcd_i2c_bus_init(i2c_master_bus_handle_t *bus);
 
 /* Khoi tao LCD voi dia chi I2C */
 esp_err_t lcd_i2c_init(
