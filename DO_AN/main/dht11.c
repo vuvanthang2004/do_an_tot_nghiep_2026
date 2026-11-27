@@ -24,8 +24,6 @@ esp_err_t dht11_init(void)
     if (err != ESP_OK) {
         return err;
     }
-
-    // thả đường data lên mức cao
     return gpio_set_level(DHT11_GPIO, 1);
 }
 

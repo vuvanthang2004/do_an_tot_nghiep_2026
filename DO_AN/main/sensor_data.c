@@ -10,24 +10,20 @@ esp_err_t sensor_data_init(void)
     esp_err_t first_error = ESP_OK;
     esp_err_t ret;
 
-    // Khoi tao DHT11
     ret = dht11_init();
     if (ret != ESP_OK && first_error == ESP_OK) {
         first_error = ret;
     }
 
-    // Khoi tao MQ-2
     ret = mq2_init();
     if (ret != ESP_OK && first_error == ESP_OK) {
         first_error = ret;
     }
 
-    // Khoi tao Sharp GP2Y1010AU0F
     ret = sharp_gp2y1010_init();
     if (ret != ESP_OK && first_error == ESP_OK) {
         first_error = ret;
     }
-
     return first_error;
 }
 

@@ -134,7 +134,37 @@ esp_err_t app_control_set_alarm(bool alarm)
     return ESP_OK;
 }
 
+/* Cập nhật cảnh báo dựa trên kết quả AI */
+static esp_err_t app_control_update_ai_alarm(
+    const char *air_quality
+)
+{
+    if (air_quality == NULL) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    if (strcmp(air_quality, "good") == 0 ||
+        strcmp(air_quality, "moderate") == 0) {
+
+        ESP_LOGI(TAG, "AI: %s - Tat canh bao", air_quality);
+
+        return app_control_set_alarm(false);
+    }
+
+    if (strcmp(air_quality, "poor") == 0) {
+
+        ESP_LOGW(TAG, "AI: POOR - Bat canh bao");
+
+        return app_control_set_alarm(true);
+    }
+
+    ESP_LOGW(TAG, "Ket qua AI khong hop le: %s", air_quality);
+
+    return ESP_ERR_INVALID_ARG;
+}
+
 /* Callback được app_mqtt.c gọi khi nhận được MQTT message */
+static esp_err_t apply_alarm_commands(const cJSON *root);
 
 static void app_control_mqtt_callback(
     const char *topic,
@@ -180,6 +210,34 @@ static void app_control_mqtt_callback(
         return;
     }
 
+    /* Xử lý kết quả phân loại chất lượng không khí từ AI */
+const cJSON *quality_item =
+    cJSON_GetObjectItemCaseSensitive(root, "air_quality");
+
+if (quality_item != NULL) {
+
+    // Chỉ chấp nhận kết quả AI gửi về
+    if (!from_ai || !cJSON_IsString(quality_item) ||
+        quality_item->valuestring == NULL) {
+
+        ESP_LOGW(TAG, "Truong air_quality khong hop le");
+        cJSON_Delete(root);
+        return;
+    }
+
+    // AI chỉ được cập nhật cảnh báo trong chế độ AUTO
+    if (current_mode != APP_MODE_AUTO) {
+        ESP_LOGW(TAG, "Bo qua canh bao AI: dang o MANUAL");
+    } else {
+        esp_err_t err =
+            app_control_update_ai_alarm(quality_item->valuestring);
+
+        if (err != ESP_OK) {
+            ESP_LOGW(TAG, "Khong cap nhat duoc canh bao AI");
+        }
+    }
+}
+
     /*
      * Chỉ WEB được yêu cầu đổi chế độ.
      */
@@ -207,11 +265,36 @@ static void app_control_mqtt_callback(
                      ? "AUTO" : "MANUAL");
     }
 
+    bool has_alarm_command =
+    cJSON_GetObjectItemCaseSensitive(root, "BUZZER") != NULL ||
+    cJSON_GetObjectItemCaseSensitive(root, "STATUS_LED") != NULL;
+
+    if (has_alarm_command) {
+
+    // WEB chỉ được điều khiển cảnh báo ở MANUAL
+    if (from_web && current_mode != APP_MODE_MANUAL) {
+        ESP_LOGW(TAG, "Tu choi lenh WEB dieu khien canh bao");
+    }
+
+    // AI không được điều khiển cảnh báo thủ công
+    else if (from_ai) {
+        ESP_LOGW(TAG, "AI khong duoc dieu khien lenh canh bao thu cong");
+    }
+
+    else {
+        esp_err_t err = apply_alarm_commands(root);
+
+        if (err != ESP_OK) {
+            ESP_LOGW(TAG, "Khong ap dung duoc lenh canh bao");
+        }
+    }
+}
+
     /* Kiểm tra lệnh có yêu cầu điều khiển thiết bị không */
-    bool has_device_command =
-        cJSON_GetObjectItemCaseSensitive(root, "FAN") != NULL ||
-        cJSON_GetObjectItemCaseSensitive(root, "TEC") != NULL ||
-        cJSON_GetObjectItemCaseSensitive(root, "ION") != NULL;
+bool has_device_command =
+    cJSON_GetObjectItemCaseSensitive(root, "FAN") != NULL ||
+    cJSON_GetObjectItemCaseSensitive(root, "TEC") != NULL ||
+    cJSON_GetObjectItemCaseSensitive(root, "ION") != NULL;
 
     if (has_device_command) {
 
@@ -239,6 +322,46 @@ static void app_control_mqtt_callback(
     }
 
     cJSON_Delete(root);
+}
+
+static esp_err_t apply_alarm_commands(const cJSON *root)
+{
+    bool new_buzzer = buzzer_state;
+    bool new_status_led = status_led_state;
+
+    if (!read_device_command(root, "BUZZER", &new_buzzer) ||
+        !read_device_command(root, "STATUS_LED", &new_status_led)) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    esp_err_t err;
+
+    if (new_buzzer != buzzer_state) {
+        err = buzzer_set_state(new_buzzer);
+
+        if (err != ESP_OK) {
+            ESP_LOGE(TAG, "Khong dieu khien duoc BUZZER");
+            return err;
+        }
+
+        buzzer_state = new_buzzer;
+    }
+
+    if (new_status_led != status_led_state) {
+        err = status_led_set_state(new_status_led);
+
+        if (err != ESP_OK) {
+            ESP_LOGE(TAG, "Khong dieu khien duoc STATUS LED");
+            return err;
+        }
+
+        status_led_state = new_status_led;
+    }
+
+    ESP_LOGI(TAG, "MANUAL: BUZZER=%d, STATUS_LED=%d",
+             buzzer_state, status_led_state);
+
+    return ESP_OK;
 }
 
 
@@ -284,4 +407,14 @@ bool app_control_get_tec_state(void)
 bool app_control_get_ion_state(void)
 {
     return ion_state;
+}
+
+bool app_control_get_buzzer_state(void)
+{
+    return buzzer_state;
+}
+
+bool app_control_get_status_led_state(void)
+{
+    return status_led_state;
 }

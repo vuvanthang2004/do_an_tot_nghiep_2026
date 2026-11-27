@@ -1,49 +1,35 @@
+
 #ifndef APP_MQTT_H
 #define APP_MQTT_H
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 #include <stdbool.h>
-#include <stdint.h>
 #include "esp_err.h"
 
-/* MQTT Broker */
-#define MQTT_BROKER_URI "mqtt://192.168.0.107:1883"
-
-/* MQTT Topics */
-#define MQTT_TOPIC_SENSOR  "lab/air/sensor"
-#define MQTT_TOPIC_COMMAND "lab/air/command"
-#define MQTT_TOPIC_DEVICE  "lab/air/device_status"
-
 /*
- * Kiểu callback nhận thông điệp MQTT
+ * Callback nhan du lieu MQTT tu Backend.
+ * topic: ten topic nhan duoc.
+ * payload: noi dung message.
  */
 typedef void (*app_mqtt_message_cb_t)(
     const char *topic,
     const char *payload
 );
 
-/* Khởi tạo MQTT */
+/* Khoi tao MQTT client */
 esp_err_t app_mqtt_init(void);
 
-/* Kiểm tra kết nối */
-bool app_mqtt_is_connected(void);
-
-/* Đăng ký callback nhận MQTT */
+/* Dang ky ham callback nhan message */
 void app_mqtt_register_message_callback(
     app_mqtt_message_cb_t callback
 );
 
-/* Gửi dữ liệu cảm biến */
+/* Kiem tra trang thai ket noi MQTT */
+bool app_mqtt_is_connected(void);
+
+/* Gui du lieu cam bien len Backend */
 esp_err_t app_mqtt_publish_sensor_json(const char *json);
 
-/* Gửi trạng thái thiết bị */
+/* Gui trang thai thiet bi len Backend */
 esp_err_t app_mqtt_publish_device_status(const char *json);
 
-#ifdef __cplusplus
-}
-#endif
-
-#endif
+#endif /* APP_MQTT_H */

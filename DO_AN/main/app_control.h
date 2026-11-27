@@ -24,4 +24,10 @@ bool app_control_get_fan_state(void);
 bool app_control_get_tec_state(void);
 bool app_control_get_ion_state(void);
 
+/* Điều khiển cảnh báo */
+esp_err_t app_control_set_alarm(bool alarm);
+
+/* Đọc trạng thái cảnh báo */
+bool app_control_get_buzzer_state(void);
+bool app_control_get_status_led_state(void);
 #endif /* APP_CONTROL_H */
