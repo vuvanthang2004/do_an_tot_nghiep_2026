@@ -68,13 +68,9 @@ static esp_err_t pcf8574_write(lcd_i2c_t *lcd, uint8_t data)
 }
 
 /* Gửi một byte dữ liệu xuống PCF8574 */
-static esp_err_t lcd_expander_write(lcd_i2c_t *lcd,
-                                    uint8_t data)
+static esp_err_t lcd_expander_write(lcd_i2c_t *lcd, uint8_t data)
 {
-    return pcf8574_write(
-        lcd,
-        data | lcd->backlight
-    );
+    return pcf8574_write(lcd, data| lcd->backlight);
 }
 
 /* SCL giúp ESP32 truyền dữ liệu tới PCF8574. Enable giúp PCF8574 báo cho LCD biết thời điểm nhận dữ liệu*/
@@ -135,8 +131,7 @@ static esp_err_t lcd_send_command(lcd_i2c_t *lcd,
 }
 
 /* Gửi ký tự */
-static esp_err_t lcd_send_data(lcd_i2c_t *lcd,
-                               uint8_t data)
+static esp_err_t lcd_send_data(lcd_i2c_t *lcd, uint8_t data)
 {
     return lcd_write_byte(lcd, data, LCD_RS);
 }
@@ -167,8 +162,7 @@ esp_err_t lcd_set_cursor(lcd_i2c_t *lcd,
 }
 
 /* Hiển thị chuỗi */
-esp_err_t lcd_print(lcd_i2c_t *lcd,
-                    const char *text)
+esp_err_t lcd_print(lcd_i2c_t *lcd, const char *text)
 {
     if (text == NULL) {
         return ESP_ERR_INVALID_ARG;
@@ -186,8 +180,7 @@ esp_err_t lcd_print(lcd_i2c_t *lcd,
 }
 
 /* Điều khiển đèn nền */
-esp_err_t lcd_backlight(lcd_i2c_t *lcd,
-                        uint8_t enable)
+esp_err_t lcd_backlight(lcd_i2c_t *lcd, uint8_t enable)
 {
     lcd->backlight = enable ? LCD_BACKLIGHT : 0;
 

@@ -66,12 +66,7 @@ esp_err_t mq2_read_raw(int *raw)
     if (raw == NULL || adc_handle == NULL) {
         return ESP_ERR_INVALID_STATE;
     }
-
-    return adc_oneshot_read(
-        adc_handle,
-        MQ2_ADC_CHANNEL,
-        raw
-    );
+    return adc_oneshot_read( adc_handle, MQ2_ADC_CHANNEL, raw);
 }
 
 esp_err_t mq2_read_voltage(int *millivolts)
@@ -79,7 +74,6 @@ esp_err_t mq2_read_voltage(int *millivolts)
     if (millivolts == NULL || adc_handle == NULL) {
         return ESP_ERR_INVALID_STATE;
     }
-
     int raw = 0;
     esp_err_t ret = mq2_read_raw(&raw);
 
@@ -90,11 +84,6 @@ esp_err_t mq2_read_voltage(int *millivolts)
     if (!calibration_enabled) {
         return ESP_ERR_NOT_SUPPORTED;
     }
-
-    return adc_cali_raw_to_voltage(
-        cali_handle,
-        raw,
-        millivolts
-    );
+    return adc_cali_raw_to_voltage(cali_handle, raw, millivolts);
 }
 

@@ -1,9 +1,6 @@
-
 #include "sensor_data.h"
-
 #include "mq_2.h"
 #include "Sharp_GP2Y1010AU0F.h"
-
 #include <stddef.h>
 
 // Khoi tao ca 3 cam bien
