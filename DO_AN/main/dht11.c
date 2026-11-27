@@ -8,6 +8,10 @@
 #define DHT11_GPIO          GPIO_NUM_27
 #define DHT11_TIMEOUT_US    100
 
+// Khai báo trước các hàm nội bộ
+static esp_err_t dht11_wait_level(int level);
+
+static esp_err_t dht11_read_byte(uint8_t *value);
 // cấu hình và khởi tạo chân gpio
 esp_err_t dht11_init(void)
 {
