@@ -1,5 +1,6 @@
 #include "sensor_data.h"
 #include "mq_2.h"
+#include"dht11.h"
 #include "Sharp_GP2Y1010AU0F.h"
 #include <stddef.h>
 

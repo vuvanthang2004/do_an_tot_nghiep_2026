@@ -1,12 +1,9 @@
 
 #include "app_control.h"
-
 #include <string.h>
 #include <stdbool.h>
-
 #include "esp_log.h"
 #include "cJSON.h"
-
 #include "app_mqtt.h"
 #include "app_device.h"
 
@@ -19,6 +16,8 @@ static app_control_mode_t current_mode = APP_MODE_AUTO;
 static bool fan_state = false;
 static bool tec_state = false;
 static bool ion_state = false;
+static bool buzzer_state = false;
+static bool status_led_state = false;
 
 /* Kiểm tra và đọc giá trị thiết bị trong JSON */
 static bool read_device_command(
@@ -96,6 +95,41 @@ static esp_err_t apply_device_commands(
     ESP_LOGI(TAG,
              "Trang thai: FAN=%d, TEC=%d, ION=%d",
              fan_state, tec_state, ion_state);
+
+    return ESP_OK;
+}
+
+/* Điều khiển cảnh báo */
+esp_err_t app_control_set_alarm(bool alarm)
+{
+    esp_err_t err;
+
+    // Điều khiển buzzer
+    if (alarm != buzzer_state) {
+        err = buzzer_set_state(alarm);
+
+        if (err != ESP_OK) {
+            ESP_LOGE(TAG, "Khong dieu khien duoc BUZZER");
+            return err;
+        }
+
+        buzzer_state = alarm;
+    }
+
+    // Điều khiển STATUS LED
+    if (alarm != status_led_state) {
+        err = status_led_set_state(alarm);
+
+        if (err != ESP_OK) {
+            ESP_LOGE(TAG, "Khong dieu khien duoc STATUS LED");
+            return err;
+        }
+
+        status_led_state = alarm;
+    }
+
+    ESP_LOGI(TAG, "Canh bao: BUZZER=%d, STATUS_LED=%d",
+             buzzer_state, status_led_state);
 
     return ESP_OK;
 }

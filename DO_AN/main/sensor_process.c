@@ -1,6 +1,4 @@
-
 #include "sensor_process.h"
-
 #include <string.h>
 
 #define ADC_MAX_VALUE       4095
