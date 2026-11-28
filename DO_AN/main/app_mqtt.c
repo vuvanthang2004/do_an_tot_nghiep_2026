@@ -8,7 +8,7 @@
 #include "esp_event.h"
 
 /* Thay bằng địa chỉ MQTT Broker của bạn */
-#define MQTT_BROKER_URI       "mqtt://192.168.0.107:1883"
+#define MQTT_BROKER_URI       "mqtt://192.168.0.103:1883"
 
 /* Các topic(đường dẫn logic)được sử dụng trong dự án */
 #define MQTT_TOPIC_SENSOR     "lab/air/sensor"

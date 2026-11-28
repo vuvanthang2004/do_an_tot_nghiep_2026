@@ -2,51 +2,28 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdbool.h>
-
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-
 #include "esp_log.h"
 #include "esp_err.h"
-
 #include "driver/i2c_master.h"
-
 #include "app_wifi.h"
 #include "app_mqtt.h"
 #include "app_device.h"
 #include "app_control.h"
-
 #include "sensor_data.h"
 #include "sensor_process.h"
-
 #include "lcd_i2c.h"
-
-
-// ==================================================
-// CAU HINH
-// ==================================================
 
 static const char *TAG = "MAIN";
 
 #define SENSOR_TASK_DELAY_MS    2000
-
 #define LCD1_ADDRESS            0x20
 #define LCD2_ADDRESS            0x21
 
-
-// ==================================================
-// KHAI BAO LCD
-// ==================================================
-
 static i2c_master_bus_handle_t i2c_bus = NULL;
-
 static lcd_i2c_t lcd_sensor;
 static lcd_i2c_t lcd_device;
-
-
-// ==================================================
-// KHOI TAO LCD
-// ==================================================
 
 static esp_err_t lcd_app_init(void)
 {
@@ -59,7 +36,6 @@ static esp_err_t lcd_app_init(void)
         ESP_LOGE(TAG, "I2C bus init failed");
         return ret;
     }
-
     // Khoi tao LCD hien thi cam bien
     ret = lcd_i2c_init(
         &lcd_sensor,
@@ -103,10 +79,6 @@ static esp_err_t lcd_app_init(void)
     return ESP_OK;
 }
 
-
-// ==================================================
-// HAM HIEN THI MOT DONG LCD 16x2
-// ==================================================
 
 static void lcd_print_line(
     lcd_i2c_t *lcd,

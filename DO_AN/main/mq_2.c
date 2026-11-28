@@ -18,16 +18,18 @@ static bool calibration_enabled=false;
 esp_err_t mq2_init(void){
 adc_oneshot_unit_init_cfg_t init_config={
     .unit_id= MQ2_ADC_UNIT, 
+    .clk_src=0,
+    .ulp_mode= ADC_ULP_MODE_DISABLE
 };
 esp_err_t ret = adc_oneshot_new_unit(&init_config, &adc_handle);
 
 if (ret != ESP_OK) {
-        ESP_LOGE(TAG, "Khong khoi tao duoc ADC1");
+        ESP_LOGE(TAG, "Khong tao duoc handle");
         return ret;
     }
 adc_oneshot_chan_cfg_t channel_config = {
         .bitwidth = ADC_BITWIDTH_DEFAULT,
-        .atten = MQ2_ADC_ATTEN,
+        .atten = ADC_ATTEN_DB_12,
     };
 ret = adc_oneshot_config_channel(
         adc_handle,
@@ -40,8 +42,8 @@ ret = adc_oneshot_config_channel(
         return ret;
     }
      adc_cali_line_fitting_config_t cali_config = {
-        .unit_id = MQ2_ADC_UNIT,
-        .atten = MQ2_ADC_ATTEN,
+        .unit_id = ADC_UNIT_1,
+        .atten = ADC_ATTEN_DB_12,
         .bitwidth = ADC_BITWIDTH_DEFAULT,
     };
 
