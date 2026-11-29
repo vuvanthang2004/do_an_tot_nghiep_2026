@@ -5,7 +5,7 @@
 #define FILTER_WINDOW_SIZE  5
 
 typedef struct {
-    int samples[FILTER_WINDOW_SIZE];
+    int samples[5];
     int count;
     int index;
 } adc_filter_t;

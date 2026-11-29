@@ -22,12 +22,8 @@ static esp_err_t lcd_write_nibble(lcd_i2c_t *lcd,
 static esp_err_t lcd_send_command(lcd_i2c_t *lcd,
                                   uint8_t command);
 /* Cấu hình và khởi tạo bus I2C */
-esp_err_t lcd_i2c_bus_init(i2c_master_bus_handle_t *bus)
+esp_err_t lcd_i2c_bus_init(void)
 {
-     if (bus == NULL) {
-        return ESP_ERR_INVALID_ARG;
-    }
-
     i2c_master_bus_config_t bus_config = {
         .i2c_port = I2C_NUM_0,
         .sda_io_num = GPIO_NUM_21,
@@ -35,15 +31,10 @@ esp_err_t lcd_i2c_bus_init(i2c_master_bus_handle_t *bus)
         .clk_source = I2C_CLK_SRC_DEFAULT,
         .glitch_ignore_cnt = 7,
     };
-
     esp_err_t ret = i2c_new_master_bus(&bus_config, &bus_handle);
-
     if (ret != ESP_OK) {
         return ret;
     }
-
-    *bus = bus_handle;
-
     return ESP_OK;
 }
 

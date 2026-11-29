@@ -32,30 +32,23 @@ esp_err_t sharp_gp2y1010_init(void)
 
     adc_oneshot_unit_init_cfg_t adc_init_config = {
         .unit_id = ADC_UNIT_1,
+        .clk_src = 0,
         .ulp_mode = ADC_ULP_MODE_DISABLE,
     };
-
-    err = adc_oneshot_new_unit(
-        &adc_init_config,
-        &adc_handle
-    );
-
+    err = adc_oneshot_new_unit( &adc_init_config , &adc_handle);
     if (err != ESP_OK) {
         return err;
     }
-
     adc_oneshot_chan_cfg_t adc_channel_config = {
         .bitwidth = ADC_BITWIDTH_12,
         .atten = ADC_ATTEN_DB_12,
     };
-
     err = adc_oneshot_config_channel(adc_handle, ADC_CHANNEL_7, &adc_channel_config);
     if (err != ESP_OK) {
         adc_oneshot_del_unit(adc_handle);
         adc_handle = NULL;
         return err;
     }
-
     sharp_initialized = true;
     return ESP_OK;
 }
@@ -70,7 +63,6 @@ static esp_err_t sharp_read_adc_raw(int *raw)
         return ESP_ERR_INVALID_STATE;
     }
     esp_err_t err;
-    // Bat LED hong ngoai
     err = gpio_set_level(GPIO_NUM_25, 1);
     if (err != ESP_OK) {
         return err;
@@ -84,11 +76,9 @@ static esp_err_t sharp_read_adc_raw(int *raw)
     if (err != ESP_OK) {
         return err;
     }
-
     if (led_err != ESP_OK) {
         return led_err;
     }
-
     return ESP_OK;
 }
 
