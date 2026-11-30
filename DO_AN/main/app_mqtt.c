@@ -1,32 +1,82 @@
-
 #include "app_mqtt.h"
-
 #include <string.h>
 #include "esp_err.h"
 #include "esp_log.h"
 #include "mqtt_client.h"
 #include "esp_event.h"
 
-/* Thay bằng địa chỉ MQTT Broker của bạn */
 #define MQTT_BROKER_URI       "mqtt://192.168.0.103:1883"
-
-/* Các topic(đường dẫn logic)được sử dụng trong dự án */
 #define MQTT_TOPIC_SENSOR     "lab/air/sensor"
 #define MQTT_TOPIC_COMMAND    "lab/air/command"
 #define MQTT_TOPIC_DEVICE     "lab/air/device_status"
-/* static cho biết biến chỉ được dùng trong file.c này còn const cho biết được giá trị của biến này không thay đổi theo thời gian*/
-/*dấu sao này cho thấy được TAG là một con trỏ và con trỏ này có lưu trữ địa chỉ của chuỗi "APP_MQTT" đang nằm trong ram */
-static const char *TAG = "APP_MQTT";
-/*esp_mqtt_client_handle_t là một kiểu dữ liệu con trỏ trỏ tới một struct, nó trỏ tới địa chỉ của một struct, trong struct đấy
-lưu thông tin cần thiết để quản lý một MQTT client đang hoạt động*/
+
+static const char *TAG = "MQTT";
 static esp_mqtt_client_handle_t mqtt_client = NULL;
-/*kiểu cấu trúc là kiểu dữ liệu do người dùng định nghĩa cho phép nhiều biến với nhiều kiểu dữ liệu khác nhau lại thành một thể thống nhất*/
-/*mqtt đã kết nối có nghĩa là nó có thể giao tiếp được với cả broker rồi đúng không, còn việc gửi hay nhận được hay không thì chưa biết*/
 static bool mqtt_connected = false;
-
-/* Callback do app_control.c hoặc module khác đăng ký */
 static app_mqtt_message_cb_t message_callback = NULL;
+static int msg_id=0; 
+/*handler nghia la ham su ly su kien*/
+static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_t event_id, void *event_data){
+    esp_mqtt_event_handle_t event = (esp_mqtt_event_handle_t )event_data;
+    switch((esp_mqtt_event_id_t)event_id){
+        case MQTT_EVENT_CONNECTED:
+        ESP_LOGI(TAG, "MQTT connect to broker");
+        esp_mqtt_client_subscribe( event->client, "lab/air/command",1);
+        break;
+        case MQTT_EVENT_DISCONNECTED:
+        ESP_LOGW(TAG,"mqtt khong ket noi duoc");
+        break;
+        case MQTT_EVENT_SUBSCRIBED:
+        ESP_LOGI(TAG, "mqtt da dang ky thanh cong");
+        break;
+        case MQTT_EVENT_UNSUBSCRIBED:
+        ESP_LOGI(TAG, "mqtt khong dang ky duoc");
+        break;
+        case MQTT_EVENT_PUBLISHED:
+        ESP_LOGI(TAG, "mqtt da publish thanh cong");
+        break;
+        case MQTT_EVENT_DATA:
+        ESP_LOGI(TAG, "received mqtt message");
+        ESP_LOGI(TAG, " Topic %.*s",event-> topic_len, event->topic);
+        ESP_LOGI(TAG, "Data &.*s", event->data_len, event-> data);
+        break;
+        case MQTT_EVENT_ERROR:
+        ESP_LOGE(TAG, "MQTT error");
+        break;
 
+        default:
+        ESP_LOGI(TAG, " other mqtt event");
+    }
+
+}
+
+esp_err_t wifi_init(){
+    esp_mqtt_client_config_t wifi_config ={
+        .broker.address.uri = "mqtt://192.168.0.103:1883"
+    };
+    esp_mqtt_client_handle_t client = esp_mqtt_client_init(&wifi_config);
+    if(client == NULL){
+        ESP_LOGE(TAG, "khoi tao mqtt client that bai");
+        return ESP_FAIL;
+    }
+    esp_mqtt_client_register_event (client, ESP_EVENT_ANY_ID, mqtt_event_handler, NULL);
+    esp_err_t err = esp_mqtt_client_start(client);
+    if(err!= ESP_OK){
+        ESP_LOGE(TAG," MQTT start failed");
+        return err;
+    }
+    return ESP_OK;
+}
+esp_err_t mqtt_publish_sensor( const char *payload){
+    if(mqtt_client ==NULL){
+        return ESP_ERR_INVALID_ARG;
+    }
+    int msg_id = esp_mqtt_client_publish(mqtt_client,"lab/air/sensor",payload,0,1, 0);
+    if(msg_id< 0){
+        ESP_LOGE(TAG, "mqtt publish failed");
+        return ESP_FAIL;
+    }
+}
 
 /*
  * Đăng ký hàm nhận thông điệp từ Backend
@@ -41,19 +91,13 @@ void app_mqtt_register_message_callback(
  * hàm xử lý các sự kiện MQTT trong chương trình ESP32, Nó chứa những công việc cần thực hiện khi MQTT xảy ra sự kiện
  */
 static void mqtt_event_handler(
-    void *handler_args,/*dữ liệu bổ sung mà bạn truyền khi đăng ký callback*/
-    esp_event_base_t base,/*Xác định nhóm sự kiện*/
-    int32_t event_id,/*Xác định sự kiện cụ thể đang xảy ra*/
-    void *event_data/*Chứa thông tin chi tiết về sự kiện*/)
-
+    void *handler_args,
+    esp_event_base_t base,
+    int32_t event_id,
+    void *event_data)
 {
-    /*chuyển kiểu con trỏ void nên chưa thể truy cập vào các trường của mqtt
-    phải biến đổi chúng về kiểu dữ liệu của mqtt thì mới truy cập được
-    các trường bên trong mqtt, event cũng là biến con trỏ trỏ tới struct*/
     esp_mqtt_event_handle_t event =
         (esp_mqtt_event_handle_t)event_data;
-/*int32_t chỉ là mã số của các sự kiện thôi còn muốn hiểu rõ xem sự kiện cụ thể
-đang xảy ra là gì thì phải đổi kiểu trả về*/
     switch ((esp_mqtt_event_id_t)event_id)
     {
         case MQTT_EVENT_CONNECTED:

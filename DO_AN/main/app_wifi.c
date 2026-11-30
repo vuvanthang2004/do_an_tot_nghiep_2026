@@ -8,11 +8,6 @@
 #include "nvs_flash.h"
 #include "freertos/event_groups.h"
 
-
-#define WIFI_SSID       "TP-Link_4CC4"
-#define WIFI_PASSWORD   "93945271"
-
-/* Bit báo hiệu đã kết nối Wi-Fi và nhận IP */
 #define WIFI_CONNECTED_BIT BIT0
 
 static const char *TAG = "APP_WIFI";
@@ -21,7 +16,6 @@ static bool wifi_initialized = false;
 static esp_event_handler_instance_t wifi_handler_instance;
 static esp_event_handler_instance_t ip_handler_instance;
 
-
 esp_err_t netif_init(){
     esp_err_t err = esp_netif_init();
     if( err != ESP_OK){
@@ -29,6 +23,7 @@ esp_err_t netif_init(){
     }
     return ESP_OK;
 }
+
 esp_err_t loop_create(){
     esp_err_t err = esp_event_loop_create_default();
     if(err !=ESP_OK){
@@ -70,7 +65,6 @@ else if (event_base == IP_EVENT &&
     if (event->ip_changed) {
         ESP_LOGW(TAG, "IP address has changed!");
 
-        // Dong socket cu va tao lai neu can
     }
 
     xEventGroupSetBits(
