@@ -4,6 +4,7 @@
 #include "esp_log.h"
 #include "mqtt_client.h"
 #include "esp_event.h"
+#include "json.h"
 
 #define MQTT_BROKER_URI       "mqtt://192.168.0.103:1883"
 #define MQTT_TOPIC_SENSOR     "lab/air/sensor"
