@@ -13,11 +13,6 @@
 extern "C" {
 #endif /* __cplusplus */
 
-/* ─── Function Prototypes ─────────────────────────────────────────────── */
-
-#include " " #include <stdlib.h> #include " " #include " " char sensor_data_to_json(sensor_data_t *data);
-
-
 #ifdef __cplusplus
 } /* extern "C" */
 #endif /* __cplusplus */

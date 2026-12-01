@@ -22,11 +22,7 @@ char *sensor_data_to_json(sensor_data_t *data)
         cJSON_Delete(root);
         return NULL;
     }
-
-    /* Chuyen JSON object thanh chuoi JSON khong co khoang trang. */
     char *json_string = cJSON_PrintUnformatted(root);
-
-    /* Chuoi da duoc tao rieng, nen co the xoa object goc. */
     cJSON_Delete(root);
 
     return json_string;
