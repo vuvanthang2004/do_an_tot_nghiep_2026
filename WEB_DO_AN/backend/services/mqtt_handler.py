@@ -31,26 +31,14 @@ class MQTTHandler:
         self.on_device_status = None
 
     def connect(self):
-        self.client.connect(
-            MQTT_BROKER,
-            MQTT_PORT,
-            keepalive=60
-        )
-
+        self.client.connect( MQTT_BROKER, MQTT_PORT, keepalive =60)
         self.client.loop_start()
 
     def disconnect(self):
         self.client.loop_stop()
         self.client.disconnect()
 
-    def _on_connect(
-        self,
-        client,
-        userdata,
-        flags,
-        reason_code,
-        properties
-    ):
+    def _on_connect(self, client, userdata, flags, reason_code, properties ):
         if reason_code.is_failure:
             logger.error("MQTT connection thất bại: %s", reason_code)
             return

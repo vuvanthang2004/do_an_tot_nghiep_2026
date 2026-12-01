@@ -1,10 +1,8 @@
-#Gọi hàm chuyên về ai để xử lý dữ liệu , nhận các con số tính toán và có được để trả về kết quả dự án
-from ai.predict import predict_air_quality
 
+from ai.predict import predict_air_quality
 
 def analyze_air_quality(sensor_data: dict):
   
-#Nhận dữ liệu cảm biến từ sensor_service 
     try:
         temperature = float(sensor_data["temperature"])
         humidity = float(sensor_data["humidity"])

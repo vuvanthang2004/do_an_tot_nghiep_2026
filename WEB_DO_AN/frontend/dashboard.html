@@ -195,7 +195,6 @@
       <div class="brand-text"><strong>Air Monitor</strong><small>SMART LAB SYSTEM</small></div>
     </div>
     <div class="nav-label">MENU CHÍNH</div>
-    <a class="nav-item active" href="#overview"><span class="nav-icon">▦</span><span>Tổng quan</span></a>
     <a class="nav-item" href="#sensors"><span class="nav-icon">⌁</span><span>Giám sát cảm biến</span></a>
     <a class="nav-item" href="#ai"><span class="nav-icon">✦</span><span>Phân tích AI</span></a>
     <a class="nav-item" href="#devices"><span class="nav-icon">⚙</span><span>Điều khiển thiết bị</span></a>
@@ -214,7 +213,6 @@
         <p>Hệ thống giám sát chất lượng không khí phòng thực hành</p>
       </div>
       <div class="top-actions">
-        <div class="connection"><span class="dot"></span><span id="connectionText">Demo đang hoạt động</span></div>
         <div class="profile">
           <div class="avatar" id="topAvatar">U</div>
           <div><div class="profile-name" id="topUserName">Người dùng</div><div class="profile-role">Quản trị hệ thống</div></div>
@@ -222,15 +220,7 @@
       </div>
     </header>
 
-    <div class="content" id="overview">
-      <div class="welcome-row">
-        <div>
-          <h2>Xin chào, <span id="welcomeName">bạn</span> 👋</h2>
-          <p>Dưới đây là tình trạng không khí và thiết bị trong phòng thực hành.</p>
-        </div>
-        <button class="btn" id="refreshBtn">↻ Làm mới dữ liệu</button>
-      </div>
-
+    <div class="content">    
       <section id="sensors">
         <div class="grid sensor-grid">
           <article class="card sensor-card">
@@ -256,7 +246,7 @@
         </div>
       </section>
 
-      <div class="section-title"><div><h3>Phân tích chất lượng không khí</h3><p>Đánh giá minh họa từ mô hình AI Random Forest</p></div><span style="font-size:11px;color:#94a3b8">Cập nhật: <span id="lastUpdate">vừa xong</span></span></div>
+      <div class="section-title"><div><h3>Phân tích chất lượng không khí</h3><p>Đánh giá minh họa từ mô hình AI Random Forest</p></div></div>
       <div class="grid main-grid">
         <section class="card">
           <div class="card-header"><div><h3>Lịch sử cảm biến</h3><p>Theo dõi các thông số theo thời gian</p></div>
@@ -345,8 +335,6 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  // ===================== DEMO FRONTEND =====================
-
   const $ = (id) => document.getElementById(id);
   const API_URL = "http://127.0.0.1:8000";
   let mode = "AUTO";
@@ -363,8 +351,6 @@
   }
 
   function getUserInfo() {
-    // Tạm đọc thông tin từ localStorage nếu trang login đã lưu.
-    // Tên key có thể cần đổi theo code login thực tế của bạn.
     const possibleName = localStorage.getItem("fullname") || localStorage.getItem("username") || localStorage.getItem("user");
     const possibleEmail = localStorage.getItem("email");
     if (possibleName) {
@@ -377,9 +363,7 @@
     if (possibleEmail) $("accountEmail").textContent = possibleEmail;
   }
 
-
   function applyDemoAutoControl(quality, temperature) {
-    // Logic demo: cần thay bằng quyết định từ backend/ESP32 khi tích hợp thật.
     deviceState.FAN = quality !== "good";
     deviceState.ION = quality === "bad";
     deviceState.TEC = temperature >= 30;
@@ -402,7 +386,6 @@
       : "MANUAL: bạn có thể bật/tắt thiết bị bằng các công tắc.";
   }
   
-
 async function updateDashboard() {
     try {
         const response = await fetch(`${API_URL}/api/sensors`);
@@ -464,7 +447,6 @@ async function updateDashboard() {
     }
 }
 
-
 async function updateAI() {
     try {
         const response = await fetch(`${API_URL}/api/ai`);
@@ -498,7 +480,6 @@ async function updateAI() {
         console.error("Lỗi cập nhật AI:", error);
     }
 }
-
 
   function setMode(nextMode) {
     mode = nextMode;
@@ -601,7 +582,6 @@ function logout() {
       deviceState[key] = event.target.checked;
       renderDevices();
       showToast(key + (event.target.checked ? " đã bật" : " đã tắt") + " (demo)");
-      // TODO: gửi lệnh điều khiển đến FastAPI/MQTT tại đây.
     });
   });
   $("refreshBtn").addEventListener("click", () => { updateDashboard(); showToast("Đã làm mới dữ liệu demo"); });
@@ -624,13 +604,10 @@ function checkLogin() {
     }
 }
 
-// Kiểm tra khi mở Dashboard
 checkLogin();
 
-// Kiểm tra khi Chrome quay lại Dashboard
 window.addEventListener("pageshow", checkLogin);
 
-// Khởi tạo Dashboard
 getUserInfo();
 renderDevices();
 

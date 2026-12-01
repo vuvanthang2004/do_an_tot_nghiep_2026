@@ -3,7 +3,6 @@ import logging
 
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
-
 from backend.services.mqtt_handler import MQTTHandler
 from fastapi.middleware.cors import CORSMiddleware
 from backend.services.sensor_service import SensorService
@@ -21,11 +20,9 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
-    # Khởi tạo các service
     app.state.sensor_service = SensorService()
     app.state.control_service = ControlService()
     app.state.device_service = DeviceService()
-
     app.state.ai_result = None
 
     # Khởi tạo MQTT

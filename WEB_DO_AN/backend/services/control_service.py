@@ -1,43 +1,25 @@
-
 import logging
-
 logger = logging.getLogger(__name__)
 
-
 class ControlService:
-    """
-    Quản lý chế độ AUTO/MANUAL và quyết định điều khiển thiết bị.
-    """
 
     def __init__(self):
 
-        # Vừa khởi động thì nó sẽ ở trạng thái auto
         self.current_mode = "AUTO"
-        # Trạng thái thiết bị ban đầu sẽ là 0, chưa bật
         self.device_state = {
             "fan": 0,
             "tec": 0,
             "ion": 0
         }
 
-#Hàm này cho phép người dùng chuyển giữa hai chế độ
     def set_mode(self, mode: str):
-
         mode = mode.upper()
-
         if mode not in ["AUTO", "MANUAL"]:
             logger.warning("Chế độ không hợp lệ: %s", mode)
             return False
-
         self.current_mode = mode
-
         logger.info("Chuyển chế độ: %s", mode)
-
         return True
-
-    # ==========================================
-    # Điều khiển thủ công
-    # ==========================================
 
     def manual_control(self, command: dict):
 
@@ -64,9 +46,6 @@ class ControlService:
             **self.device_state
         }
 
-    # ==========================================
-    # Điều khiển tự động
-    # ==========================================
     def auto_control(self, ai_result: dict, sensor_data: dict):
 
         if self.current_mode != "AUTO":
@@ -76,29 +55,24 @@ class ControlService:
 
         temperature = float(sensor_data["temperature"])
 
-        # Mặc định tắt thiết bị
         fan = 0
         tec = 0
         ion = 0
 
-        # Không khí kém
         if air_quality == "poor":
 
             fan = 1
             ion = 1
 
-        # Không khí trung bình
         elif air_quality == "moderate":
 
             fan = 1
 
-        # Không khí tốt
         elif air_quality == "good":
 
             fan = 0
             ion = 0
 
-        # Điều khiển TEC theo nhiệt độ
         if temperature > 25:
 
             tec = 1
