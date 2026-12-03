@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Điều khiển thiết bị | Air Monitor</title>
+<style>
+  :root{--bg:#f4f7fb;--surface:#fff;--text:#172033;--muted:#718096;--border:#e6ebf2;--primary:#2563eb;--green:#16a34a;--red:#dc2626;--sidebar:#111c36;--sidebar-muted:#a8b4cc;--shadow:0 8px 28px rgba(24,39,75,.06);--radius:16px}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text)}
+  button{font:inherit;cursor:pointer}
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:248px;background:var(--sidebar);color:#fff;padding:24px 16px;display:flex;flex-direction:column;flex-shrink:0}
+  .brand{display:flex;align-items:center;gap:12px;padding:0 10px 28px}
+  .brand-logo{width:42px;height:42px;display:grid;place-items:center;background:linear-gradient(135deg,#38bdf8,#2563eb);border-radius:13px;font-size:22px}
+  .brand strong{display:block;font-size:15px}.brand small{color:var(--sidebar-muted);font-size:11px}
+  .nav-label{color:#7585a5;font-size:10px;font-weight:700;letter-spacing:1.2px;padding:12px 12px 8px}
+  .nav-item{display:flex;align-items:center;gap:12px;padding:12px;color:var(--sidebar-muted);text-decoration:none;border-radius:10px;margin:3px 0;font-size:14px;transition:.2s}
+  .nav-item:hover,.nav-item.active{background:#243454;color:#fff}
+  .nav-item.active{box-shadow:inset 3px 0 #60a5fa}
+  .nav-icon{width:22px;text-align:center;font-size:17px}
+  .sidebar-bottom{margin-top:auto;padding:16px 10px 0;border-top:1px solid #2a3854;color:var(--sidebar-muted);font-size:12px}
+  .main{min-width:0;flex:1}
+  .topbar{height:78px;display:flex;align-items:center;justify-content:space-between;padding:0 32px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+  .topbar h1{font-size:20px;margin:0}.topbar p{margin:5px 0 0;font-size:12px;color:var(--muted)}
+  .profile{display:flex;align-items:center;gap:10px}
+  .avatar{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:#dbeafe;color:#1d4ed8;font-weight:700}
+  .profile-name{font-size:13px;font-weight:600}.profile-role{font-size:11px;color:var(--muted);margin-top:3px}
+  .content{padding:28px 32px 40px;max-width:1400px;margin:auto}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .mode-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 22px}
+  .mode-row strong{font-size:15px}.mode-row p{font-size:12px;color:var(--muted);margin:5px 0 0}
+  .segmented{display:flex;background:#f1f5f9;padding:4px;border-radius:10px}
+  .segmented button{border:0;background:transparent;padding:9px 18px;border-radius:7px;color:#64748b;font-weight:700;font-size:12px}
+  .segmented button.active{background:#fff;color:var(--primary);box-shadow:0 1px 4px #0001}
+  .grid{display:grid;gap:18px;margin-top:18px}
+  .device-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .device-card{padding:20px}
+  .device-top{display:flex;justify-content:space-between;align-items:center}
+  .device-icon{width:46px;height:46px;display:grid;place-items:center;border-radius:12px;background:#f1f5f9;font-size:23px}
+  .device-card.on .device-icon{background:#eaf1ff}
+  .device-card h4{margin:16px 0 5px;font-size:15px}.device-card p{margin:0;font-size:12px;color:var(--muted);line-height:1.5}
+  .status-pill{font-size:10px;font-weight:700;padding:5px 9px;border-radius:20px;color:#64748b;background:#f1f5f9}
+  .status-pill.on{color:#15803d;background:#dcfce7}
+  .device-foot{display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding-top:16px;border-top:1px solid #edf1f6}
+  .device-foot small{color:#64748b;font-size:12px}
+  .switch{position:relative;width:46px;height:26px;display:inline-block}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;cursor:pointer;inset:0;background:#cbd5e1;border-radius:30px;transition:.2s}
+  .slider:before{content:"";position:absolute;height:20px;width:20px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px #0002}
+  .switch input:checked+.slider{background:var(--primary)}
+  .switch input:checked+.slider:before{transform:translateX(20px)}
+  .switch input:disabled+.slider{cursor:not-allowed;opacity:.55}
+  .switch input:focus-visible+.slider{outline:2px solid var(--primary);outline-offset:2px}
+  .card-header{padding:20px 22px 0}.card-header h3{margin:0;font-size:15px}.card-header p{color:var(--muted);margin:6px 0 0;font-size:12px}
+  .log{list-style:none;margin:0;padding:14px 22px 20px;max-height:260px;overflow:auto}
+  .log li{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid #edf1f6;font-size:13px}
+  .log li:last-child{border-bottom:0}
+  .log time{color:#94a3b8;font-size:12px;flex-shrink:0;width:70px}
+  .log .empty{color:var(--muted)}
+  .conn{font-size:12px;padding:8px 11px;border-radius:20px;background:#fff6df;color:#b45309}
+  .conn.ok{background:#e9f8ef;color:var(--green)}
+  .toast{position:fixed;right:24px;bottom:24px;background:#172033;color:#fff;padding:13px 18px;border-radius:10px;box-shadow:var(--shadow);font-size:13px;z-index:50;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none}
+  .toast.show{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  @media (max-width:1000px){.device-grid{grid-template-columns:1fr}}
+  @media (max-width:760px){
+    .sidebar{width:72px;padding:18px 9px}
+    .brand{justify-content:center;padding:0 0 25px}
+    .brand-text,.nav-label,.nav-item span:not(.nav-icon),.sidebar-bottom{display:none}
+    .nav-item{justify-content:center;padding:13px 8px}
+    .topbar{padding:0 16px}.content{padding:20px 14px}
+    .profile-name,.profile-role{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-logo">🌿</div><div class="brand-text"><strong>Air Monitor</strong><small>SMART LAB SYSTEM</small></div></div>
+    <div class="nav-label">MENU CHÍNH</div>
+    <a class="nav-item" href="dashboard.html#sensors"><span class="nav-icon">⌁</span><span>Giám sát cảm biến</span></a>
+    <a class="nav-item" href="dashboard.html#ai"><span class="nav-icon">✦</span><span>Phân tích AI</span></a>
+    <a class="nav-item active" href="dieu-khien-thiet-bi.html"><span class="nav-icon">⚙</span><span>Điều khiển thiết bị</span></a>
+    <a class="nav-item" href="dashboard.html#alerts"><span class="nav-icon">♧</span><span>Lịch sử cảnh báo</span></a>
+    <a class="nav-item" href="dashboard.html#history"><span class="nav-icon">◷</span><span>Lịch sử dữ liệu</span></a>
+    <div class="nav-label">TÀI KHOẢN</div>
+    <a class="nav-item" href="dashboard.html#account"><span class="nav-icon">♙</span><span>Thông tin tài khoản</span></a>
+    <a class="nav-item" href="#" id="sidebarLogout"><span class="nav-icon">⇥</span><span>Đăng xuất</span></a>
+    <div class="sidebar-bottom">Đồ án tốt nghiệp · ESP32 + AI</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div><h1>Điều khiển thiết bị</h1><p>Chuyển chế độ và bật/tắt FAN, TEC, ION</p></div>
+      <div class="profile">
+        <span class="conn" id="conn">Đang kết nối…</span>
+        <div class="avatar" id="topAvatar">U</div>
+        <div><div class="profile-name" id="topUserName">Người dùng</div><div class="profile-role">Quản trị hệ thống</div></div>
+      </div>
+    </header>
+
+    <div class="content">
+      <section class="card mode-row">
+        <div><strong>Chế độ vận hành</strong><p id="modeDescription"></p></div>
+        <div class="segmented" role="group" aria-label="Chế độ vận hành">
+          <button id="autoBtn" class="active">AUTO</button><button id="manualBtn">MANUAL</button>
+        </div>
+      </section>
+
+      <div class="grid device-grid" id="deviceGrid"></div>
+
+      <section class="card" style="margin-top:18px">
+        <div class="card-header"><h3>Nhật ký điều khiển</h3><p>Các thao tác gần đây trong phiên này</p></div>
+        <ul class="log" id="log"><li class="empty">Chưa có thao tác nào.</li></ul>
+      </section>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  // Đổi địa chỉ/endpoint cho khớp backend của bạn
+  const API_URL = "http://127.0.0.1:8000";
+  const ENDPOINTS = { get: "/api/devices", setMode: "/api/mode", setDevice: "/api/devices" };
+
+  const DEVICES = {
+    FAN: { icon: "🌀", name: "FAN · Quạt thông gió", desc: "Lưu thông không khí trong phòng" },
+    TEC: { icon: "❄️", name: "TEC · Làm mát", desc: "Hỗ trợ điều chỉnh nhiệt độ phòng" },
+    ION: { icon: "✨", name: "ION · Ion hóa", desc: "Hỗ trợ xử lý không khí theo thiết kế" }
+  };
+  let mode = "AUTO";
+  let state = { FAN: false, TEC: false, ION: false };
+  let toastTimer;
+
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+  function addLog(text) {
+    const ul = $("log");
+    if (ul.querySelector(".empty")) ul.innerHTML = "";
+    const li = document.createElement("li");
+    li.innerHTML = `<time>${new Date().toLocaleTimeString("vi-VN")}</time><span></span>`;
+    li.lastChild.textContent = text;
+    ul.prepend(li);
+  }
+  function setConn(ok) {
+    const c = $("conn"); c.classList.toggle("ok", ok);
+    c.textContent = ok ? "Đã kết nối backend" : "Chưa kết nối backend";
+  }
+
+  async function api(path, options) {
+    const res = await fetch(API_URL + path, options);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.json();
+  }
+  const post = (path, body) => api(path, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+  });
+
+  function buildCards() {
+    $("deviceGrid").innerHTML = Object.entries(DEVICES).map(([k, d]) => `
+      <article class="card device-card" id="card-${k}">
+        <div class="device-top"><span class="device-icon">${d.icon}</span><span class="status-pill" id="status-${k}">ĐANG TẮT</span></div>
+        <h4>${d.name}</h4><p>${d.desc}</p>
+        <div class="device-foot"><small id="hint-${k}"></small>
+          <label class="switch"><input type="checkbox" id="switch-${k}" aria-label="Bật/tắt ${k}"><span class="slider"></span></label>
+        </div>
+      </article>`).join("");
+    Object.keys(DEVICES).forEach(k => $("switch-" + k).addEventListener("change", e => toggleDevice(k, e.target.checked)));
+  }
+
+  function render() {
+    $("autoBtn").classList.toggle("active", mode === "AUTO");
+    $("manualBtn").classList.toggle("active", mode === "MANUAL");
+    $("modeDescription").textContent = mode === "AUTO"
+      ? "AUTO: hệ thống tự động điều khiển thiết bị theo cảm biến."
+      : "MANUAL: bạn tự bật/tắt từng thiết bị bằng công tắc.";
+    Object.keys(DEVICES).forEach(k => {
+      const on = !!state[k];
+      $("switch-" + k).checked = on;
+      $("switch-" + k).disabled = mode === "AUTO";
+      $("status-" + k).textContent = on ? "ĐANG BẬT" : "ĐANG TẮT";
+      $("status-" + k).classList.toggle("on", on);
+      $("card-" + k).classList.toggle("on", on);
+      $("hint-" + k).textContent = mode === "AUTO" ? "Điều khiển tự động" : "Điều khiển thủ công";
+    });
+  }
+
+  async function setMode(next) {
+    if (next === mode) return;
+    const prev = mode; mode = next; render();
+    try {
+      await post(ENDPOINTS.setMode, { mode: next });
+      setConn(true);
+      addLog("Chuyển sang chế độ " + next);
+      toast("Đã chuyển sang chế độ " + next);
+      if (next === "AUTO") loadState();
+    } catch (e) {
+      mode = prev; render(); setConn(false);
+      toast("Không đổi được chế độ: backend không phản hồi");
+    }
+  }
+
+  async function toggleDevice(key, on) {
+    if (mode !== "MANUAL") return;
+    const prev = state[key]; state[key] = on; render();
+    try {
+      await post(ENDPOINTS.setDevice, { device: key, state: on });
+      setConn(true);
+      addLog(key + (on ? " đã bật" : " đã tắt"));
+      toast(key + (on ? " đã bật" : " đã tắt"));
+    } catch (e) {
+      state[key] = prev; render(); setConn(false);
+      toast("Không điều khiển được " + key + ": backend không phản hồi");
+    }
+  }
+
+  async function loadState() {
+    try {
+      const d = await api(ENDPOINTS.get);
+      if (d.mode) mode = String(d.mode).toUpperCase() === "MANUAL" ? "MANUAL" : "AUTO";
+      Object.keys(DEVICES).forEach(k => {
+        const v = d[k] ?? d[k.toLowerCase()];
+        if (v !== undefined) state[k] = v === true || v === 1 || String(v).toUpperCase() === "ON";
+      });
+      setConn(true);
+    } catch (e) { setConn(false); }
+    render();
+  }
+
+  function logout() {
+    ["fullname","username","user","email","token","access_token","isLoggedIn"].forEach(k => localStorage.removeItem(k));
+    window.location.replace("login.html");
+  }
+  function checkLogin() {
+    if (localStorage.getItem("isLoggedIn") !== "true") window.location.replace("login.html");
+  }
+  function getUserInfo() {
+    const name = localStorage.getItem("fullname") || localStorage.getItem("username") || localStorage.getItem("user");
+    if (name) { $("topUserName").textContent = name; $("topAvatar").textContent = name.trim().charAt(0).toUpperCase(); }
+  }
+
+  $("autoBtn").addEventListener("click", () => setMode("AUTO"));
+  $("manualBtn").addEventListener("click", () => setMode("MANUAL"));
+  $("sidebarLogout").addEventListener("click", e => { e.preventDefault(); logout(); });
+
+  checkLogin();
+  window.addEventListener("pageshow", checkLogin);
+  getUserInfo();
+  buildCards();
+  render();
+  loadState();
+  setInterval(() => { if (mode === "AUTO") loadState(); }, 3000);
+</script>
+</body>
+</html>

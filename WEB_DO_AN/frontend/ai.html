@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phân tích AI | Air Monitor</title>
+    <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --text: #172033;
+      --muted: #718096;
+      --border: #e6ebf2;
+      --primary: #2563eb;
+      --primary-soft: #eaf1ff;
+      --green: #16a34a;
+      --green-soft: #e9f8ef;
+      --yellow: #d97706;
+      --yellow-soft: #fff6df;
+      --red: #dc2626;
+      --red-soft: #fff0f0;
+      --sidebar: #111c36;
+      --sidebar-muted: #a8b4cc;
+      --shadow: 0 8px 28px rgba(24, 39, 75, .06);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    button, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 248px; background: var(--sidebar); color: white;
+      padding: 24px 16px; display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 0 10px 28px; }
+    .brand-logo {
+      width: 42px; height: 42px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      border-radius: 13px; font-size: 22px;
+    }
+    .brand strong { display: block; font-size: 15px; letter-spacing: .2px; }
+    .brand small { color: var(--sidebar-muted); font-size: 11px; }
+    .nav-label { color: #7585a5; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; padding: 12px 12px 8px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px; padding: 12px;
+      color: var(--sidebar-muted); text-decoration: none; border-radius: 10px;
+      margin: 3px 0; font-size: 14px; transition: .2s;
+    }
+    .nav-item:hover, .nav-item.active { background: #243454; color: #fff; }
+    .nav-item.active { box-shadow: inset 3px 0 #60a5fa; }
+    .nav-icon { width: 22px; text-align: center; font-size: 17px; }
+    .sidebar-bottom { margin-top: auto; padding: 16px 10px 0; border-top: 1px solid #2a3854; color: var(--sidebar-muted); font-size: 12px; }
+    .main { min-width: 0; flex: 1; }
+    .topbar {
+      height: 78px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 32px; background: var(--surface); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .topbar h1 { font-size: 20px; margin: 0; }
+    .topbar p { margin: 5px 0 0; font-size: 12px; color: var(--muted); }
+    .top-actions { display: flex; align-items: center; gap: 16px; }
+    .connection { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--green); background: var(--green-soft); padding: 8px 11px; border-radius: 20px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .profile { display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: #dbeafe; color: #1d4ed8; font-weight: 700; }
+    .profile-name { font-size: 13px; font-weight: 600; }
+    .profile-role { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .content { padding: 28px 32px 40px; max-width: 1600px; margin: auto; }
+    .welcome-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 22px; }
+    .welcome-row h2 { font-size: 22px; margin: 0; }
+    .welcome-row p { color: var(--muted); font-size: 13px; margin: 7px 0 0; }
+    .btn { border: 1px solid var(--border); background: white; padding: 10px 14px; border-radius: 9px; color: var(--text); font-size: 13px; font-weight: 600; }
+    .btn:hover { background: #f8fafc; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: white; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-danger { color: var(--red); border-color: #fecaca; background: #fff; }
+    .grid { display: grid; gap: 18px; }
+    .sensor-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .sensor-card { padding: 20px; position: relative; overflow: hidden; }
+    .sensor-head { display: flex; align-items: center; justify-content: space-between; }
+    .sensor-title { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .sensor-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; font-size: 21px; background: var(--primary-soft); }
+    .sensor-value { font-size: 29px; font-weight: 750; margin: 16px 0 6px; letter-spacing: -.5px; }
+    .sensor-unit { font-size: 13px; color: var(--muted); font-weight: 500; }
+    .sensor-foot { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; margin-top: 12px; }
+    .trend { color: var(--green); font-weight: 700; }
+    .section-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 28px 0 15px; }
+    .section-title h3 { font-size: 16px; margin: 0; }
+    .section-title p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .main-grid { grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); }
+    .card-header { padding: 20px 22px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .card-header h3 { margin: 0; font-size: 15px; }
+    .card-header p { color: var(--muted); margin: 6px 0 0; font-size: 12px; }
+    .card-body { padding: 18px 22px 22px; }
+    select { border: 1px solid var(--border); background: white; border-radius: 8px; padding: 8px 10px; color: #475569; font-size: 12px; }
+    .chart-wrap { height: 260px; position: relative; }
+    canvas { width: 100%; height: 100%; display: block; }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 11px; color: var(--muted); margin-top: 12px; }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+    .quality-panel { display: flex; gap: 18px; align-items: center; padding: 18px; background: #f8fbff; border: 1px solid #e7efff; border-radius: 13px; }
+    .quality-ring { width: 94px; height: 94px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(#16a34a 0 78%, #e5e7eb 78% 100%); position: relative; }
+    .quality-ring:before { content: ""; position: absolute; inset: 9px; background: white; border-radius: 50%; }
+    .quality-ring span { position: relative; font-size: 23px; font-weight: 800; color: #15803d; }
+    .quality-status { display: inline-block; padding: 5px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; background: var(--green-soft); color: var(--green); }
+    .quality-panel h2 { font-size: 21px; margin: 8px 0 5px; }
+    .quality-panel p { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0; }
+    .quality-details { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .mini-stat { background: #f8fafc; border-radius: 10px; padding: 12px; }
+    .mini-stat span { display: block; color: var(--muted); font-size: 11px; }
+    .mini-stat strong { display: block; font-size: 14px; margin-top: 6px; }
+    .device-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .device-card { padding: 18px; }
+    .device-top { display: flex; justify-content: space-between; align-items: center; }
+    .device-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: #f1f5f9; font-size: 21px; }
+    .device-card h4 { margin: 15px 0 5px; font-size: 14px; }
+    .device-card p { margin: 0; font-size: 12px; color: var(--muted); }
+    .status-pill { font-size: 10px; font-weight: 700; padding: 5px 8px; border-radius: 20px; color: #64748b; background: #f1f5f9; }
+    .status-pill.on { color: #15803d; background: #dcfce7; }
+    .switch { position: relative; width: 42px; height: 24px; display: inline-block; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background: #cbd5e1; border-radius: 30px; transition: .2s; }
+    .slider:before { content: ""; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: .2s; box-shadow: 0 1px 3px #0002; }
+    .switch input:checked + .slider { background: #2563eb; }
+    .switch input:checked + .slider:before { transform: translateX(18px); }
+    .mode-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 17px 20px; }
+    .mode-row strong { font-size: 14px; }
+    .mode-row p { font-size: 12px; color: var(--muted); margin: 5px 0 0; }
+    .segmented { display: flex; background: #f1f5f9; padding: 4px; border-radius: 10px; }
+    .segmented button { border: 0; background: transparent; padding: 9px 16px; border-radius: 7px; color: #64748b; font-weight: 700; font-size: 12px; }
+    .segmented button.active { background: white; color: var(--primary); box-shadow: 0 1px 4px #0001; }
+    .lower-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+    th { text-align: left; color: #8490a5; font-weight: 600; background: #fafbfd; }
+    th, td { padding: 13px 18px; border-bottom: 1px solid #edf1f6; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .badge { padding: 5px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; }
+    .badge.good { color: #15803d; background: #dcfce7; }
+    .badge.medium { color: #b45309; background: #fef3c7; }
+    .badge.bad { color: #b91c1c; background: #fee2e2; }
+    .alert-list { display: flex; flex-direction: column; gap: 12px; }
+    .alert-item { display: flex; gap: 12px; padding: 13px; border-radius: 11px; background: #fffaf3; border: 1px solid #ffedd5; }
+    .alert-item.critical { background: #fff5f5; border-color: #fee2e2; }
+    .alert-symbol { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border-radius: 9px; background: #ffedd5; }
+    .alert-item.critical .alert-symbol { background: #fee2e2; }
+    .alert-item strong { font-size: 12px; display: block; }
+    .alert-item p { font-size: 11px; color: var(--muted); margin: 5px 0; line-height: 1.45; }
+    .alert-time { font-size: 10px; color: #94a3b8; }
+    .account-row { display: flex; align-items: center; gap: 12px; }
+    .account-row .avatar { width: 46px; height: 46px; }
+    .account-info strong { display: block; font-size: 13px; }
+    .account-info small { color: var(--muted); font-size: 11px; }
+    .account-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+    .footer { text-align: center; color: #94a3b8; font-size: 11px; padding: 25px 0 0; }
+    .toast { position: fixed; right: 24px; bottom: 24px; background: #172033; color: white; padding: 13px 18px; border-radius: 10px; box-shadow: var(--shadow); font-size: 13px; z-index: 50; opacity: 0; transform: translateY(10px); transition: .25s; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .hidden { display: none !important; }
+    @media (max-width: 1200px) {
+      .sensor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .main-grid, .lower-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .sidebar { width: 72px; padding: 18px 9px; }
+      .brand { justify-content: center; padding: 0 0 25px; }
+      .brand-text, .nav-label, .nav-item span:not(.nav-icon), .sidebar-bottom { display: none; }
+      .nav-item { justify-content: center; padding: 13px 8px; }
+      .nav-icon { font-size: 20px; }
+      .topbar { padding: 0 16px; }
+      .connection { display: none; }
+      .content { padding: 20px 14px; }
+      .sensor-grid, .device-grid { grid-template-columns: 1fr 1fr; }
+      .welcome-row { align-items: flex-start; flex-direction: column; }
+      .profile-name, .profile-role { display: none; }
+      .quality-panel { align-items: flex-start; flex-direction: column; }
+    }
+    @media (max-width: 460px) {
+      .sensor-grid, .device-grid { grid-template-columns: 1fr; }
+      .topbar h1 { font-size: 16px; }
+      .chart-wrap { height: 220px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">🌿</div>
+      <div class="brand-text"><strong>Air Monitor</strong><small>SMART LAB SYSTEM</small></div>
+    </div>
+
+    <div class="nav-label">MENU CHÍNH</div>
+    <a class="nav-item" href="sensors.html"><span class="nav-icon">⌁</span><span>Giám sát cảm biến</span></a>
+    <a class="nav-item active" href="ai.html"><span class="nav-icon">✦</span><span>Phân tích AI</span></a>
+    <a class="nav-item" href="devices.html"><span class="nav-icon">⚙</span><span>Điều khiển thiết bị</span></a>
+    <a class="nav-item" href="alerts.html"><span class="nav-icon">♧</span><span>Lịch sử cảnh báo</span></a>
+    <a class="nav-item" href="history.html"><span class="nav-icon">◷</span><span>Lịch sử dữ liệu</span></a>
+
+    <div class="nav-label">TÀI KHOẢN</div>
+    <a class="nav-item" href="account.html"><span class="nav-icon">♙</span><span>Thông tin tài khoản</span></a>
+    <a class="nav-item" href="#" id="sidebarLogout"><span class="nav-icon">⇥</span><span>Đăng xuất</span></a>
+
+    <div class="sidebar-bottom">Đồ án tốt nghiệp · ESP32 + AI</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1>Phân tích AI</h1>
+        <p>Đánh giá chất lượng không khí bằng mô hình Random Forest</p>
+      </div>
+      <div class="top-actions">
+        <div class="profile">
+          <div class="avatar" id="topAvatar">U</div>
+          <div>
+            <div class="profile-name" id="topUserName">Người dùng</div>
+            <div class="profile-role">Quản trị hệ thống</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="welcome-row">
+        <div>
+          <h2>Kết quả phân tích chất lượng không khí</h2>
+          <p>Phân loại dữ liệu cảm biến thành ba mức: Tốt, Trung bình và Kém.</p>
+        </div>
+      </div>
+
+      <section class="card ai-page-card">
+        <div class="card-header">
+          <div>
+            <h3>Kết quả phân tích AI</h3>
+            <p>Kết quả dự đoán mới nhất từ Backend</p>
+          </div>
+          <span class="status-pill">Random Forest</span>
+        </div>
+
+        <div class="card-body">
+          <div class="quality-panel">
+            <div class="quality-ring" id="qualityRing">
+              <span id="confidenceRing">--%</span>
+            </div>
+            <div>
+              <span class="quality-status" id="qualityBadge">Đang chờ dữ liệu</span>
+              <h2 id="qualityText">Chưa có kết quả</h2>
+              <p id="qualityDescription">Hệ thống sẽ hiển thị phân loại sau khi nhận được kết quả từ mô hình AI.</p>
+            </div>
+          </div>
+
+          <div class="quality-details">
+            <div class="mini-stat">
+              <span>Độ tin cậy của mô hình</span>
+              <strong id="confidence">--%</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Trạng thái kết nối AI</span>
+              <strong id="modelStatus" style="color:#d97706">Đang chờ dữ liệu</strong>
+            </div>
+          </div>
+
+          <div class="ai-explanation">
+            <h4>Ý nghĩa kết quả phân loại</h4>
+            <p id="qualityMeaning">Kết quả phân tích sẽ được giải thích tại đây khi Backend trả về nhãn chất lượng không khí.</p>
+          </div>
+
+          <p id="lastUpdate" style="font-size:11px;color:#94a3b8;margin:14px 0 0">
+            Chưa nhận được dữ liệu phân tích.
+          </p>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+const API_URL = "http://127.0.0.1:8000";
+
+function checkLogin() {
+  if (localStorage.getItem("isLoggedIn") !== "true") {
+    window.location.replace("login.html");
+  }
+}
+
+function getUserInfo() {
+  const name = localStorage.getItem("fullname") ||
+               localStorage.getItem("username") ||
+               localStorage.getItem("user");
+
+  if (name) {
+    document.getElementById("topUserName").textContent = name;
+    document.getElementById("topAvatar").textContent =
+      name.trim().charAt(0).toUpperCase();
+  }
+}
+
+function setAIUnavailable(message) {
+  document.getElementById("modelStatus").textContent = "Mất kết nối";
+  document.getElementById("modelStatus").style.color = "#dc2626";
+  document.getElementById("qualityBadge").textContent = "Chưa có dữ liệu";
+  document.getElementById("qualityText").textContent = "Không thể phân tích";
+  document.getElementById("qualityDescription").textContent = message;
+  document.getElementById("qualityMeaning").textContent =
+    "Kiểm tra Backend, MQTT và dịch vụ AI để hệ thống có thể nhận được kết quả dự đoán.";
+  document.getElementById("qualityRing").style.background =
+    "conic-gradient(#cbd5e1 0 100%)";
+  document.getElementById("confidenceRing").textContent = "--%";
+  document.getElementById("confidence").textContent = "--%";
+}
+
+async function updateAI() {
+  try {
+    const response = await fetch(`${API_URL}/api/ai`);
+
+    if (!response.ok) {
+      throw new Error("Backend trả về lỗi HTTP " + response.status);
+    }
+
+    const data = await response.json();
+    if (!data || data.air_quality === undefined || data.confidence === undefined) {
+      throw new Error("Dữ liệu AI không đúng định dạng mong đợi.");
+    }
+
+    const quality = String(data.air_quality).trim().toLowerCase();
+    const confidence = Number(data.confidence);
+
+    const qualityMap = {
+      good: {
+        label: "Tốt",
+        description: "Chất lượng không khí hiện tại ở mức tốt.",
+        meaning: "Các chỉ số đầu vào được mô hình phân loại vào nhóm Tốt. Tiếp tục theo dõi dữ liệu cảm biến để duy trì chất lượng không khí."
+      },
+      moderate: {
+        label: "Trung bình",
+        description: "Chất lượng không khí ở mức trung bình, cần tiếp tục theo dõi.",
+        meaning: "Các chỉ số đầu vào được mô hình phân loại vào nhóm Trung bình. Nên theo dõi diễn biến cảm biến và cân nhắc thông gió theo quy tắc điều khiển của hệ thống."
+      },
+      poor: {
+        label: "Kém",
+        description: "Chất lượng không khí ở mức kém, cần chú ý và xử lý.",
+        meaning: "Các chỉ số đầu vào được mô hình phân loại vào nhóm Kém. Hệ thống cần phát cảnh báo và thực hiện phương án xử lý theo chế độ điều khiển đã cấu hình."
+      }
+    };
+
+    const result = qualityMap[quality];
+    const badge = document.getElementById("qualityBadge");
+    const ring = document.getElementById("qualityRing");
+    const ringText = document.getElementById("confidenceRing");
+
+    document.getElementById("qualityText").textContent =
+      result ? result.label : String(data.air_quality);
+    document.getElementById("qualityDescription").textContent =
+      result ? result.description : "Mô hình đã trả về một nhãn phân loại chưa được định nghĩa trên giao diện.";
+    document.getElementById("qualityMeaning").textContent =
+      result ? result.meaning : "Hãy kiểm tra nhãn phân loại do Backend trả về.";
+
+    badge.textContent = result ? result.label : String(data.air_quality);
+
+    if (result && quality === "good") {
+      badge.style.background = "#e9f8ef";
+      badge.style.color = "#16a34a";
+      ring.style.background = `conic-gradient(#16a34a ${Math.max(0, Math.min(100, confidence))}%, #e5e7eb 0)`;
+      ringText.style.color = "#15803d";
+    } else if (result && quality === "moderate") {
+      badge.style.background = "#fff6df";
+      badge.style.color = "#d97706";
+      ring.style.background = `conic-gradient(#d97706 ${Math.max(0, Math.min(100, confidence))}%, #e5e7eb 0)`;
+      ringText.style.color = "#d97706";
+    } else if (result && quality === "poor") {
+      badge.style.background = "#fff0f0";
+      badge.style.color = "#dc2626";
+      ring.style.background = `conic-gradient(#dc2626 ${Math.max(0, Math.min(100, confidence))}%, #e5e7eb 0)`;
+      ringText.style.color = "#dc2626";
+    } else {
+      badge.style.background = "#f1f5f9";
+      badge.style.color = "#64748b";
+      ring.style.background = "conic-gradient(#64748b 0 100%)";
+      ringText.style.color = "#64748b";
+    }
+
+    const confidenceText = Number.isFinite(confidence)
+      ? `${confidence.toFixed(1)}%`
+      : "--%";
+
+    document.getElementById("confidence").textContent = confidenceText;
+    ringText.textContent = confidenceText;
+    document.getElementById("modelStatus").textContent = "Đang hoạt động";
+    document.getElementById("modelStatus").style.color = "#16a34a";
+    document.getElementById("lastUpdate").textContent =
+      "Cập nhật lúc " + new Date().toLocaleTimeString("vi-VN");
+
+    console.log("Kết quả phân tích AI:", data);
+  } catch (error) {
+    console.error("Lỗi cập nhật AI:", error);
+    setAIUnavailable("Không lấy được kết quả phân tích từ Backend. Vui lòng kiểm tra kết nối rồi thử lại.");
+  }
+}
+
+function logout() {
+  ["fullname", "username", "user", "email", "token", "access_token", "isLoggedIn"]
+    .forEach(key => localStorage.removeItem(key));
+  window.location.replace("login.html");
+}
+
+document.getElementById("sidebarLogout").addEventListener("click", event => {
+  event.preventDefault();
+  logout();
+});
+
+checkLogin();
+window.addEventListener("pageshow", checkLogin);
+getUserInfo();
+updateAI();
+
+// Tự động lấy kết quả AI mới mỗi 3 giây
+setInterval(updateAI, 3000);
+</script>
+</body>
+</html>
