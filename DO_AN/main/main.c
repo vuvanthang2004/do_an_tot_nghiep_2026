@@ -36,11 +36,7 @@ static esp_err_t lcd_app_init(void)
         return ret;
     }
     // Khoi tao LCD hien thi cam bien
-    ret = lcd_i2c_init(
-        &lcd_sensor,
-        i2c_bus,
-        LCD1_ADDRESS
-    );
+    ret = lcd_i2c_init( &lcd_sensor, i2c_bus, LCD1_ADDRESS);
 
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "LCD sensor init failed");
@@ -48,11 +44,7 @@ static esp_err_t lcd_app_init(void)
     }
 
     // Khoi tao LCD hien thi thiet bi
-    ret = lcd_i2c_init(
-        &lcd_device,
-        i2c_bus,
-        LCD2_ADDRESS
-    );
+    ret = lcd_i2c_init( &lcd_device, i2c_bus, LCD2_ADDRESS);
 
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "LCD device init failed");
@@ -78,10 +70,7 @@ static esp_err_t lcd_app_init(void)
     return ESP_OK;
 }
 
-static void lcd_print_line(
-    lcd_i2c_t *lcd,
-    uint8_t row,
-    const char *text
+static void lcd_print_line(lcd_i2c_t *lcd, uint8_t row, const char *text)
 )
 {
     char line[17];
@@ -99,9 +88,7 @@ static void lcd_update_sensor(
     char line[32];
 
     // Dong 1: Nhiet do va do am
-    if (sensor->temperature_valid &&
-        sensor->humidity_valid) {
-
+    if (sensor->temperature_valid && sensor->humidity_valid) {
         snprintf(
             line,
             sizeof(line),
@@ -117,14 +104,7 @@ static void lcd_update_sensor(
     lcd_print_line(&lcd_sensor, 0, line);
 
     if (sensor->dust_valid) {
-
-        snprintf(
-            line,
-            sizeof(line),
-            "DUST:%d",
-            sensor->data.dust_raw
-        );
-
+        snprintf(line, sizeof(line), "DUST: %D", sensor-> data.dust_raw);
     } else {
         snprintf(line, sizeof(line), "DUST: ERROR");
     }
@@ -144,39 +124,16 @@ static void lcd_update_device(void)
     bool status_led = app_control_get_status_led_state();
 
     app_control_mode_t mode = app_control_get_mode();
-
-
-    // Dong 1: Trang thai FAN va TEC
-    snprintf(
-        line,
-        sizeof(line),
-        "FAN:%s TEC:%s",
-        fan ? "ON" : "OFF",
-        tec ? "ON" : "OFF"
-    );
+    snprintf( line, sizeof(line), "FAN: %s TEC: %s", fans ? "ON" : "OFF", tec ? "ON" : "OFF" );
 
     lcd_print_line(&lcd_device, 0, line);
 
-
-    // Dong 2: ION va che do
-    snprintf(
-        line,
-        sizeof(line),
-        "ION:%s %s",
-        ion ? "ON" : "OFF",
-        mode == APP_MODE_AUTO ? "AUTO" : "MANUAL"
-    );
+    snprintf(line, sizeof(line), "ION: %s %s", "ION: %s %s", ion ? "ON": "OFF", mode ==APP_MODE_AUTO ? "AUTO" :"MANUAL" );
 
     lcd_print_line(&lcd_device, 1, line);
 
-
     // Ghi log trang thai canh bao
-    ESP_LOGI(
-        TAG,
-        "BUZZER:%s | STATUS_LED:%s",
-        buzzer ? "ON" : "OFF",
-        status_led ? "ON" : "OFF"
-    );
+    ESP_LOGI( TAG, "BUZZER:%s | STATUS_LED:%s",buzzer ? "ON" : "OFF",status_led ? "ON" : "OFF");
 }
 
 static void mqtt_publish_sensor(
