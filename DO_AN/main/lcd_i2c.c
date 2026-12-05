@@ -100,7 +100,6 @@ static esp_err_t lcd_pulse_enable(lcd_i2c_t *lcd,uint8_t data)
     return ESP_OK;
 }
 
-/* Gửi 4 bit dữ liệu */
 static esp_err_t lcd_write_nibble(lcd_i2c_t *lcd, uint8_t nibble, uint8_t mode)
 {
     uint8_t data = (nibble & 0xF0) | mode;

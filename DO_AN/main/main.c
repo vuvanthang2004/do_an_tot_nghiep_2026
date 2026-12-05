@@ -29,7 +29,6 @@ static esp_err_t lcd_app_init(void)
 {
     esp_err_t ret;
 
-    // Khoi tao I2C bus
     ret = lcd_i2c_bus_init(&i2c_bus);
 
     if (ret != ESP_OK) {
@@ -79,7 +78,6 @@ static esp_err_t lcd_app_init(void)
     return ESP_OK;
 }
 
-
 static void lcd_print_line(
     lcd_i2c_t *lcd,
     uint8_t row,
@@ -93,11 +91,6 @@ static void lcd_print_line(
     lcd_set_cursor(lcd, 0, row);
     lcd_print(lcd, line);
 }
-
-
-// ==================================================
-// CAP NHAT LCD CAM BIEN
-// ==================================================
 
 static void lcd_update_sensor(
     const sensor_processed_data_t *sensor
@@ -123,8 +116,6 @@ static void lcd_update_sensor(
 
     lcd_print_line(&lcd_sensor, 0, line);
 
-
-    // Dong 2: Gia tri ADC cam bien bui
     if (sensor->dust_valid) {
 
         snprintf(
@@ -140,11 +131,6 @@ static void lcd_update_sensor(
 
     lcd_print_line(&lcd_sensor, 1, line);
 }
-
-
-// ==================================================
-// CAP NHAT LCD THIET BI
-// ==================================================
 
 static void lcd_update_device(void)
 {
@@ -193,11 +179,6 @@ static void lcd_update_device(void)
     );
 }
 
-
-// ==================================================
-// GUI DU LIEU CAM BIEN LEN MQTT
-// ==================================================
-
 static void mqtt_publish_sensor(
     const sensor_processed_data_t *sensor
 )
@@ -243,11 +224,6 @@ static void mqtt_publish_sensor(
     }
 }
 
-
-// ==================================================
-// GUI TRANG THAI THIET BI LEN MQTT
-// ==================================================
-
 static void mqtt_publish_device(void)
 {
     char json[256];
@@ -281,11 +257,6 @@ static void mqtt_publish_device(void)
         ESP_LOGE(TAG, "Publish device status failed");
     }
 }
-
-
-// ==================================================
-// TASK DOC VA XU LY CAM BIEN
-// ==================================================
 
 static void sensor_task(void *arg)
 {
@@ -349,11 +320,6 @@ static void sensor_task(void *arg)
     }
 }
 
-
-// ==================================================
-// HAM MAIN
-// ==================================================
-
 void app_main(void)
 {
     ESP_LOGI(TAG, "AIR QUALITY SYSTEM STARTING");
@@ -400,8 +366,6 @@ void app_main(void)
 
     ESP_LOGI(TAG, "Control initialized");
 
-
-    // 7. Tao task doc cam bien
     BaseType_t task_ret = xTaskCreate(
         sensor_task,
         "sensor_task",

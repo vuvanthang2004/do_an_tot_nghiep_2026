@@ -15,6 +15,12 @@ static esp_mqtt_client_handle_t client = NULL;
 static bool mqtt_connected = false;
 static app_mqtt_message_cb_t message_callback = NULL;
 static int msg_id=0; 
+
+
+void app_mqtt_register_message_callback( app_mqtt_message_cb_t callback )
+{
+    message_callback = callback;
+}
 /*handler nghia la ham su ly su kien*/
 static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_t event_id, void *event_data){
     esp_mqtt_event_handle_t event = (esp_mqtt_event_handle_t )event_data;
@@ -54,7 +60,7 @@ esp_err_t wifi_init(){
     esp_mqtt_client_config_t wifi_init ={
         .broker.address.uri = "mqtt://192.168.0.103:1883"
     };
-    esp_mqtt_client_handle_t client = esp_mqtt_client_init(&wifi_init);
+     client = esp_mqtt_client_init(&wifi_init);
     if(client == NULL){
         ESP_LOGE(TAG, "khoi tao mqtt client that bai");
         return ESP_FAIL;
