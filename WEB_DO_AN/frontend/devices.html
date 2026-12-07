@@ -79,15 +79,14 @@
   <aside class="sidebar">
     <div class="brand"><div class="brand-logo">🌿</div><div class="brand-text"><strong>Air Monitor</strong><small>SMART LAB SYSTEM</small></div></div>
     <div class="nav-label">MENU CHÍNH</div>
-    <a class="nav-item" href="dashboard.html#sensors"><span class="nav-icon">⌁</span><span>Giám sát cảm biến</span></a>
-    <a class="nav-item" href="dashboard.html#ai"><span class="nav-icon">✦</span><span>Phân tích AI</span></a>
-    <a class="nav-item active" href="dieu-khien-thiet-bi.html"><span class="nav-icon">⚙</span><span>Điều khiển thiết bị</span></a>
-    <a class="nav-item" href="dashboard.html#alerts"><span class="nav-icon">♧</span><span>Lịch sử cảnh báo</span></a>
-    <a class="nav-item" href="dashboard.html#history"><span class="nav-icon">◷</span><span>Lịch sử dữ liệu</span></a>
+    <a class="nav-item" href="sensors.html"><span class="nav-icon">⌁</span><span>Giám sát cảm biến</span></a>
+    <a class="nav-item" href="ai.html"><span class="nav-icon">✦</span><span>Phân tích AI</span></a>
+    <a class="nav-item active" href="devices.html"><span class="nav-icon">⚙</span><span>Điều khiển thiết bị</span></a>
+    <a class="nav-item" href="alerts.html"><span class="nav-icon">♧</span><span>Lịch sử cảnh báo</span></a>
     <div class="nav-label">TÀI KHOẢN</div>
-    <a class="nav-item" href="dashboard.html#account"><span class="nav-icon">♙</span><span>Thông tin tài khoản</span></a>
+    <a class="nav-item" href="account.<!DOCTYPE html>
+
     <a class="nav-item" href="#" id="sidebarLogout"><span class="nav-icon">⇥</span><span>Đăng xuất</span></a>
-    <div class="sidebar-bottom">Đồ án tốt nghiệp · ESP32 + AI</div>
   </aside>
 
   <main class="main">
@@ -121,7 +120,6 @@
 
 <script>
   const $ = id => document.getElementById(id);
-  // Đổi địa chỉ/endpoint cho khớp backend của bạn
   const API_URL = "http://127.0.0.1:8000";
   const ENDPOINTS = { get: "/api/devices", setMode: "/api/mode", setDevice: "/api/devices" };
 

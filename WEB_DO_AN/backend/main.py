@@ -1,4 +1,3 @@
-
 import logging
 
 from contextlib import asynccontextmanager
@@ -16,7 +15,6 @@ logging.basicConfig(level=logging.INFO)
 
 logger = logging.getLogger(__name__)
 
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
@@ -25,45 +23,29 @@ async def lifespan(app: FastAPI):
     app.state.device_service = DeviceService()
     app.state.ai_result = None
 
-    # Khởi tạo MQTT
     mqtt_handler = MQTTHandler()
     app.state.mqtt_handler = mqtt_handler
-
-    # Callback nhận dữ liệu cảm biến
     def handle_sensor_data(data):
-
         logger.info("Nhận dữ liệu cảm biến: %s", data)
-
-        # 1. Kiểm tra và xử lý dữ liệu
         processed_data = app.state.sensor_service.process_sensor_data(data)
-
         if processed_data is None:
             return
 
-        # 2. Gọi AI dự đoán
         ai_result = analyze_air_quality(processed_data)
-
         if ai_result is None:
             return
 
         app.state.ai_result = ai_result
-
         logger.info("Kết quả AI: %s", ai_result)
-
-        # 3. Kiểm tra chế độ AUTO
         control_service = app.state.control_service
-
         if control_service.current_mode == "AUTO":
 
-            # Chuẩn hóa nhãn AI
             normalized_result = dict(ai_result)
-
             if "air_quality" in normalized_result:
                 normalized_result["air_quality"] = str(
                     normalized_result["air_quality"]
                 ).lower()
 
-            # 4. AI quyết định điều khiển thiết bị
             command = control_service.auto_control(
                 normalized_result,
                 processed_data
@@ -108,7 +90,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# 2. Cấu hình CORS cho Frontend
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -118,9 +99,6 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
-# =========================
-# API ROOT
-# =========================
 
 @app.get("/")
 def root():
@@ -128,30 +106,15 @@ def root():
         "message": "Air Quality Backend is running"
     }
 
-
-# =========================
-# API SENSOR
-# =========================
-
 @app.get("/api/sensors")
 def get_sensors(request: Request):
 
     return request.app.state.sensor_service.get_latest_data()
 
-
-# =========================
-# API AI
-# =========================
-
 @app.get("/api/ai")
 def get_ai_result(request: Request):
 
     return request.app.state.ai_result
-
-
-# =========================
-# API DEVICE
-# =========================
 
 @app.get("/api/devices")
 def get_devices(request: Request):
@@ -182,9 +145,6 @@ def test_database():
             "status": "error",
             "message": str(e)
         }
-# =========================
-# API CONTROL MODE
-# =========================
 
 @app.post("/api/mode")
 def set_mode(data: dict, request: Request):
@@ -211,16 +171,11 @@ def set_mode(data: dict, request: Request):
     }
 
 
-# =========================
-# API MANUAL CONTROL
-# =========================
-
 @app.post("/api/control")
 def manual_control(data: dict, request: Request):
 
     control_service = request.app.state.control_service
 
-    # Chỉ cho phép điều khiển thủ công trong MANUAL
     if control_service.current_mode != "MANUAL":
 
         raise HTTPException(
@@ -228,7 +183,6 @@ def manual_control(data: dict, request: Request):
             detail="Hãy chuyển sang chế độ MANUAL trước"
         )
 
-    # Kiểm tra lệnh điều khiển
     command = control_service.manual_control(data)
 
     if command is None:
@@ -238,7 +192,6 @@ def manual_control(data: dict, request: Request):
             detail="Lệnh điều khiển không hợp lệ"
         )
 
-    # Lưu lệnh
     request.app.state.device_service.update_command(command)
 
     # Gửi MQTT xuống ESP32
