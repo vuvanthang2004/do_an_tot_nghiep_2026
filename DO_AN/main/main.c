@@ -12,7 +12,6 @@
 #include "app_device.h"
 #include "app_control.h"
 #include "sensor_data.h"
-#include "sensor_process.h"
 #include "lcd_i2c.h"
 
 static const char *TAG = "MAIN";
@@ -71,7 +70,6 @@ static esp_err_t lcd_app_init(void)
 }
 
 static void lcd_print_line(lcd_i2c_t *lcd, uint8_t row, const char *text)
-)
 {
     char line[17];
 
@@ -81,30 +79,33 @@ static void lcd_print_line(lcd_i2c_t *lcd, uint8_t row, const char *text)
     lcd_print(lcd, line);
 }
 
-static void lcd_update_sensor(
-    const sensor_processed_data_t *sensor
-)
+static void lcd_update_sensor(const sensor_data_t *sensor)
 {
     char line[32];
 
     // Dong 1: Nhiet do va do am
-    if (sensor->temperature_valid && sensor->humidity_valid) {
+    if (sensor->dht11_status == ESP_OK) {
         snprintf(
             line,
             sizeof(line),
             "T:%.1fC H:%.1f%%",
-            sensor->data.temperature_c,
-            sensor->data.humidity_pct
+            sensor->temperature_c,
+            sensor->humidity_pct
         );
-
     } else {
         snprintf(line, sizeof(line), "DHT11: ERROR");
     }
 
     lcd_print_line(&lcd_sensor, 0, line);
 
-    if (sensor->dust_valid) {
-        snprintf(line, sizeof(line), "DUST: %D", sensor-> data.dust_raw);
+    // Dong 2: Gia tri bui
+    if (sensor->dust_status == ESP_OK) {
+        snprintf(
+            line,
+            sizeof(line),
+            "DUST: %d",
+            sensor->dust_raw
+        );
     } else {
         snprintf(line, sizeof(line), "DUST: ERROR");
     }
@@ -124,7 +125,7 @@ static void lcd_update_device(void)
     bool status_led = app_control_get_status_led_state();
 
     app_control_mode_t mode = app_control_get_mode();
-    snprintf( line, sizeof(line), "FAN: %s TEC: %s", fans ? "ON" : "OFF", tec ? "ON" : "OFF" );
+    snprintf( line, sizeof(line), "FAN: %s TEC: %s", fan ? "ON" : "OFF", tec ? "ON" : "OFF" );
 
     lcd_print_line(&lcd_device, 0, line);
 
@@ -136,9 +137,7 @@ static void lcd_update_device(void)
     ESP_LOGI( TAG, "BUZZER:%s | STATUS_LED:%s",buzzer ? "ON" : "OFF",status_led ? "ON" : "OFF");
 }
 
-static void mqtt_publish_sensor(
-    const sensor_processed_data_t *sensor
-)
+static void mqtt_publish_sensor( const sensor_data_t *sensor )
 {
     char json[256];
 
@@ -147,29 +146,29 @@ static void mqtt_publish_sensor(
         return;
     }
 
-    snprintf(
-        json,
-        sizeof(json),
-        "{"
-            "\"temperature\":%.1f,"
-            "\"humidity\":%.1f,"
-            "\"mq2\":%d,"
-            "\"pm25\":%d,"
-            "\"temperature_valid\":%s,"
-            "\"humidity_valid\":%s,"
-            "\"mq2_valid\":%s,"
-            "\"dust_valid\":%s"
-        "}",
-        sensor->data.temperature_c,
-        sensor->data.humidity_pct,
-        sensor->data.mq2_raw,
-        sensor->data.dust_raw,
+   snprintf(
+    json,
+    sizeof(json),
+    "{"
+        "\"temperature\":%.1f,"
+        "\"humidity\":%.1f,"
+        "\"mq2\":%d,"
+        "\"pm25\":%d,"
+        "\"temperature_valid\":%s,"
+        "\"humidity_valid\":%s,"
+        "\"mq2_valid\":%s,"
+        "\"dust_valid\":%s"
+    "}",
+    sensor->temperature_c,
+    sensor->humidity_pct,
+    sensor->mq2_raw,
+    sensor->dust_raw,
 
-        sensor->temperature_valid ? "true" : "false",
-        sensor->humidity_valid ? "true" : "false",
-        sensor->mq2_valid ? "true" : "false",
-        sensor->dust_valid ? "true" : "false"
-    );
+    sensor->dht11_status == ESP_OK ? "true" : "false",
+    sensor->dht11_status == ESP_OK ? "true" : "false",
+    sensor->mq2_status == ESP_OK ? "true" : "false",
+    sensor->dust_status == ESP_OK ? "true" : "false"
+);
 
     esp_err_t ret = app_mqtt_publish_sensor_json(json);
 
@@ -219,60 +218,49 @@ static void sensor_task(void *arg)
 {
     sensor_data_t raw_data;
 
-    sensor_processed_data_t processed_data;
-
     while (1) {
 
         // 1. Doc du lieu tu 3 cam bien
         esp_err_t ret = sensor_data_read(&raw_data);
 
         if (ret != ESP_OK) {
-            ESP_LOGW(
+            ESP_LOGE(
                 TAG,
-                "Some sensor read failed: %s",
+                "Sensor read failed: %s",
                 esp_err_to_name(ret)
             );
-        }
 
-        // 2. Xu ly va kiem tra du lieu
-        ret = sensor_process_data(
-            &raw_data,
-            &processed_data
-        );
-
-        if (ret != ESP_OK) {
-            ESP_LOGE(TAG, "Sensor processing failed");
             vTaskDelay(pdMS_TO_TICKS(SENSOR_TASK_DELAY_MS));
             continue;
         }
 
-        // 3. In du lieu ra Serial Monitor
+        // 2. In du lieu ra Serial Monitor
         ESP_LOGI(
             TAG,
             "TEMP: %.1f C | HUM: %.1f %%",
-            processed_data.data.temperature_c,
-            processed_data.data.humidity_pct
+            raw_data.temperature_c,
+            raw_data.humidity_pct
         );
 
         ESP_LOGI(
             TAG,
             "MQ2 RAW: %d | DUST RAW: %d",
-            processed_data.data.mq2_raw,
-            processed_data.data.dust_raw
+            raw_data.mq2_raw,
+            raw_data.dust_raw
         );
 
-        // 4. Gui du lieu cam bien len Backend
-        mqtt_publish_sensor(&processed_data);
+        // 3. Gui du lieu cam bien len Backend
+        mqtt_publish_sensor(&raw_data);
 
-        // 5. Cap nhat LCD
-        lcd_update_sensor(&processed_data);
+        // 4. Cap nhat LCD
+        lcd_update_sensor(&raw_data);
 
         lcd_update_device();
 
-        // 6. Gui trang thai thiet bi len Backend
+        // 5. Gui trang thai thiet bi len Backend
         mqtt_publish_device();
 
-        // DHT11 can khoang cach doc toi thieu 2 giay
+        // 6. Delay
         vTaskDelay(pdMS_TO_TICKS(SENSOR_TASK_DELAY_MS));
     }
 }
@@ -292,7 +280,6 @@ void app_main(void)
     );
 
     ESP_LOGI(TAG, "WiFi connected");
-
 
     // 2. Khoi tao cac thiet bi GPIO
     ESP_ERROR_CHECK(app_device_init());
