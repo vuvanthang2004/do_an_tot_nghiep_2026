@@ -15,12 +15,8 @@
 
 static i2c_master_bus_handle_t bus_handle = NULL;
 
-static esp_err_t lcd_write_nibble(lcd_i2c_t *lcd,
-                                  uint8_t data,
-                                  uint8_t mode);
-
-static esp_err_t lcd_send_command(lcd_i2c_t *lcd,
-                                  uint8_t command);
+static esp_err_t lcd_write_nibble(lcd_i2c_t *lcd, uint8_t data, uint8_t mode);
+static esp_err_t lcd_send_command(lcd_i2c_t *lcd, uint8_t command);
 /* Cấu hình và khởi tạo bus I2C */
 esp_err_t lcd_i2c_bus_init(void)
 {
@@ -110,9 +106,7 @@ static esp_err_t lcd_write_nibble(lcd_i2c_t *lcd, uint8_t nibble, uint8_t mode)
 }
 
 /* Gửi một byte: command hoặc data */
-static esp_err_t lcd_write_byte(lcd_i2c_t *lcd,
-                                uint8_t value,
-                                uint8_t mode)
+static esp_err_t lcd_write_byte(lcd_i2c_t *lcd, uint8_t value, uint8_t mode)
 {
     esp_err_t ret;
 
@@ -123,18 +117,15 @@ static esp_err_t lcd_write_byte(lcd_i2c_t *lcd,
 }
 
 /* Gửi lệnh */
-static esp_err_t lcd_send_command(lcd_i2c_t *lcd,
-                                  uint8_t command)
+static esp_err_t lcd_send_command(lcd_i2c_t *lcd, uint8_t command)
 {
     esp_err_t ret = lcd_write_byte(lcd, command, 0);
 
     if (ret == ESP_OK) {
-        if (command == LCD_CMD_CLEAR ||
-            command == LCD_CMD_HOME) {
+        if (command == LCD_CMD_CLEAR || command == LCD_CMD_HOME){
             esp_rom_delay_us(2000);
         }
     }
-
     return ret;
 }
 
@@ -151,22 +142,13 @@ esp_err_t lcd_clear(lcd_i2c_t *lcd)
 }
 
 /* Đặt vị trí con trỏ */
-esp_err_t lcd_set_cursor(lcd_i2c_t *lcd,
-                         uint8_t col,
-                         uint8_t row)
+esp_err_t lcd_set_cursor(lcd_i2c_t *lcd, uint8_t col, uint8_t row)
 {
-    static const uint8_t row_offsets[] = {
-        0x00, 0x40
-    };
-
-    if (row > 1 || col > 15) {
+    static const uint8_t row_offsets[] = { 0x00, 0x40};
+    if (row > 1 || col > 15) { 
         return ESP_ERR_INVALID_ARG;
     }
-
-    return lcd_send_command(
-        lcd,
-        0x80 | (col + row_offsets[row])
-    );
+    return lcd_send_command( lcd, 0x80 | (col + row_offsets[row]));
 }
 
 /* Hiển thị chuỗi */
@@ -178,12 +160,9 @@ esp_err_t lcd_print(lcd_i2c_t *lcd, const char *text)
 
     while (*text) {
         esp_err_t ret = lcd_send_data(lcd, *text);
-
         if (ret != ESP_OK) return ret;
-
         text++;
     }
-
     return ESP_OK;
 }
 
