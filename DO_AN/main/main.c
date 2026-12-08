@@ -72,9 +72,7 @@ static esp_err_t lcd_app_init(void)
 static void lcd_print_line(lcd_i2c_t *lcd, uint8_t row, const char *text)
 {
     char line[17];
-
     snprintf(line, sizeof(line), "%-16.16s", text);
-
     lcd_set_cursor(lcd, 0, row);
     lcd_print(lcd, line);
 }
@@ -120,20 +118,14 @@ static void lcd_update_device(void)
     bool fan = app_control_get_fan_state();
     bool tec = app_control_get_tec_state();
     bool ion = app_control_get_ion_state();
-
     bool buzzer = app_control_get_buzzer_state();
     bool status_led = app_control_get_status_led_state();
 
     app_control_mode_t mode = app_control_get_mode();
     snprintf( line, sizeof(line), "FAN: %s TEC: %s", fan ? "ON" : "OFF", tec ? "ON" : "OFF" );
-
     lcd_print_line(&lcd_device, 0, line);
-
     snprintf(line, sizeof(line), "ION: %s %s", "ION: %s %s", ion ? "ON": "OFF", mode ==APP_MODE_AUTO ? "AUTO" :"MANUAL" );
-
     lcd_print_line(&lcd_device, 1, line);
-
-    // Ghi log trang thai canh bao
     ESP_LOGI( TAG, "BUZZER:%s | STATUS_LED:%s",buzzer ? "ON" : "OFF",status_led ? "ON" : "OFF");
 }
 
@@ -146,9 +138,7 @@ static void mqtt_publish_sensor( const sensor_data_t *sensor )
         return;
     }
 
-   snprintf(
-    json,
-    sizeof(json),
+   snprintf( json, sizeof(json),
     "{"
         "\"temperature\":%.1f,"
         "\"humidity\":%.1f,"
@@ -163,7 +153,6 @@ static void mqtt_publish_sensor( const sensor_data_t *sensor )
     sensor->humidity_pct,
     sensor->mq2_raw,
     sensor->dust_raw,
-
     sensor->dht11_status == ESP_OK ? "true" : "false",
     sensor->dht11_status == ESP_OK ? "true" : "false",
     sensor->mq2_status == ESP_OK ? "true" : "false",
@@ -175,8 +164,7 @@ static void mqtt_publish_sensor( const sensor_data_t *sensor )
     if (ret == ESP_OK) {
         ESP_LOGI(TAG, "Published sensor data: %s", json);
     } else {
-        ESP_LOGE(TAG, "Publish sensor failed: %s",
-                 esp_err_to_name(ret));
+        ESP_LOGE(TAG, "Publish sensor failed: %s", esp_err_to_name(ret));
     }
 }
 
@@ -188,9 +176,7 @@ static void mqtt_publish_device(void)
         return;
     }
 
-    snprintf(
-        json,
-        sizeof(json),
+    snprintf( json, sizeof(json),
         "{"
             "\"fan\":%s,"
             "\"tec\":%s,"
@@ -224,42 +210,29 @@ static void sensor_task(void *arg)
         esp_err_t ret = sensor_data_read(&raw_data);
 
         if (ret != ESP_OK) {
-            ESP_LOGE(
-                TAG,
-                "Sensor read failed: %s",
-                esp_err_to_name(ret)
+            ESP_LOGE( TAG, "Sensor read failed: %s", esp_err_to_name(ret)
             );
-
             vTaskDelay(pdMS_TO_TICKS(SENSOR_TASK_DELAY_MS));
             continue;
         }
 
         // 2. In du lieu ra Serial Monitor
-        ESP_LOGI(
-            TAG,
-            "TEMP: %.1f C | HUM: %.1f %%",
+        ESP_LOGI(TAG, "TEMP: %.1f C | HUM: %.1f %%",
             raw_data.temperature_c,
             raw_data.humidity_pct
         );
 
-        ESP_LOGI(
-            TAG,
-            "MQ2 RAW: %d | DUST RAW: %d",
+        ESP_LOGI( TAG, "MQ2 RAW: %d | DUST RAW: %d",
             raw_data.mq2_raw,
             raw_data.dust_raw
         );
-
         // 3. Gui du lieu cam bien len Backend
         mqtt_publish_sensor(&raw_data);
-
         // 4. Cap nhat LCD
         lcd_update_sensor(&raw_data);
-
         lcd_update_device();
-
         // 5. Gui trang thai thiet bi len Backend
         mqtt_publish_device();
-
         // 6. Delay
         vTaskDelay(pdMS_TO_TICKS(SENSOR_TASK_DELAY_MS));
     }
@@ -310,13 +283,7 @@ void app_main(void)
 
     ESP_LOGI(TAG, "Control initialized");
 
-    BaseType_t task_ret = xTaskCreate(
-        sensor_task,
-        "sensor_task",
-        4096,
-        NULL,
-        5,
-        NULL
+    BaseType_t task_ret = xTaskCreate( sensor_task, "sensor_task", 4096, NULL, 5, NULL
     );
 
     if (task_ret != pdPASS) {

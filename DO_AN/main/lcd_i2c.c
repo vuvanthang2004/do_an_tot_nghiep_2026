@@ -18,6 +18,7 @@ static i2c_master_bus_handle_t bus_handle = NULL;
 static esp_err_t lcd_write_nibble(lcd_i2c_t *lcd, uint8_t data, uint8_t mode);
 static esp_err_t lcd_send_command(lcd_i2c_t *lcd, uint8_t command);
 /* Cấu hình và khởi tạo bus I2C */
+
 esp_err_t lcd_i2c_bus_init(void)
 {
     i2c_master_bus_config_t bus_config = {
@@ -72,13 +73,11 @@ static esp_err_t pcf8574_write(lcd_i2c_t *lcd, uint8_t data)
     return i2c_master_transmit(lcd->dev, &data, 1, 100);
 }
 
-/* Gửi một byte dữ liệu xuống PCF8574 */
 static esp_err_t lcd_expander_write(lcd_i2c_t *lcd, uint8_t data)
 {
     return pcf8574_write(lcd, data| lcd->backlight);
 }
 
-/* SCL giúp ESP32 truyền dữ liệu tới PCF8574. Enable giúp PCF8574 báo cho LCD biết thời điểm nhận dữ liệu*/
 static esp_err_t lcd_pulse_enable(lcd_i2c_t *lcd,uint8_t data)
 {
     esp_err_t ret;
@@ -151,17 +150,16 @@ esp_err_t lcd_set_cursor(lcd_i2c_t *lcd, uint8_t col, uint8_t row)
     return lcd_send_command( lcd, 0x80 | (col + row_offsets[row]));
 }
 
-/* Hiển thị chuỗi */
 esp_err_t lcd_print(lcd_i2c_t *lcd, const char *text)
 {
     if (text == NULL) {
         return ESP_ERR_INVALID_ARG;
     }
 
-    while (*text) {
+    while (*text !="\0") {
         esp_err_t ret = lcd_send_data(lcd, *text);
         if (ret != ESP_OK) return ret;
-        text++;
+        text++;/*dich con tro sang ki tu*/
     }
     return ESP_OK;
 }
